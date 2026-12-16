@@ -16,6 +16,9 @@ use Carbon\Carbon;
 use Flarum\Discussion\Discussion;
 use Flarum\Post\Post;
 use Flarum\Testing\integration\ConsoleTestCase;
+use Monolog\Handler\TestHandler;
+use Monolog\Level;
+use Monolog\LogRecord;
 use PHPUnit\Framework\Attributes\Test;
 
 class LastBuildTimeTest extends ConsoleTestCase
@@ -59,6 +62,22 @@ class LastBuildTimeTest extends ConsoleTestCase
             'Runtime-mode sitemap requests must not write fof-sitemap.last_build_time'
         );
         $this->assertNull($this->storedLastBuildTime());
+    }
+
+    #[Test]
+    public function runtime_mode_requests_log_nothing_above_debug()
+    {
+        $this->setting('fof-sitemap.mode', 'run');
+
+        $log = new TestHandler();
+        $this->app()->getContainer()->make('log')->pushHandler($log);
+
+        $this->assertEquals(200, $this->send($this->request('GET', '/sitemap.xml'))->getStatusCode());
+
+        $this->assertSame([], array_map(
+            fn (LogRecord $record) => $record->message,
+            array_filter($log->getRecords(), fn (LogRecord $record) => $record->level->isHigherThan(Level::Debug))
+        ));
     }
 
     #[Test]

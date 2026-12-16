@@ -30,14 +30,14 @@ class TriggerBuildJob extends AbstractJob
     public function handle(): void
     {
         $logger = resolve(LoggerInterface::class);
-        $logger->info('[FoF Sitemap] TriggerBuildJob.handle() called');
+        $logger->debug('[FoF Sitemap] TriggerBuildJob.handle() called');
 
         /** @var Generator $generator */
         $generator = resolve(Generator::class);
-        $logger->info('[FoF Sitemap] Generator resolved: '.get_class($generator));
+        $logger->debug('[FoF Sitemap] Generator resolved: '.get_class($generator));
 
         $generator->generate();
 
-        $logger->info('[FoF Sitemap] Generator.generate() completed');
+        $logger->debug('[FoF Sitemap] Generator.generate() completed');
     }
 }
