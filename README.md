@@ -328,6 +328,13 @@ Control which elements are included in your XML sitemaps:
 
 Both default to off whenever no explicit choice is saved, including on existing forums. Explicitly saved choices are preserved. When change frequency is enabled, the extension calculates it from content activity.
 
+### Homepage
+
+The sitemap lists the homepage as `/`, whichever page is set as the homepage, and
+not at that page's own address too. The "All Discussions" list (`/all`) isn't
+listed: its discussions are in the sitemap themselves. In a `StaticUrls` query
+modifier, the `index` route stands for the homepage.
+
 ### Sitemap timestamps and optional hints
 
 Installations without saved choices omit `priority` and `changefreq`; explicitly

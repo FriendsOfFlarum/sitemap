@@ -41,12 +41,19 @@ class StaticUrls extends Resource
             static::addRoute('tags');
         }
 
-        return collect(static::$routes);
+        // The route shown on the homepage is canonical there, so it isn't listed twice.
+        $homepageUrl = static::$generator->to('forum')->base().static::$settings->get('default_route');
+
+        return collect(static::$routes)
+            ->reject(fn (string $route) => $route !== 'index' && $this->url($route) === $homepageUrl)
+            ->values();
     }
 
     public function url($routeName): string
     {
-        return $this->generateRouteUrl($routeName);
+        // `index` stands for the homepage. `/all` is left out even when it is another
+        // page: it only repeats what the tag and discussion pages hold.
+        return $this->generateRouteUrl($routeName === 'index' ? 'default' : $routeName);
     }
 
     public function priority(): float

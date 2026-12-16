@@ -14,6 +14,7 @@ namespace FoF\Sitemap\Tests\integration\forum;
 
 use Flarum\Testing\integration\TestCase;
 use FoF\Sitemap\Sitemap\UrlSet;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
 class HygieneTest extends TestCase
@@ -127,5 +128,28 @@ class HygieneTest extends TestCase
         $this->assertStringNotContainsString('<changefreq>', $set->toXml());
         $this->assertNull((new \FoF\Sitemap\Resources\User())->lastModifiedAt(null));
         $this->assertNull((new \FoF\Sitemap\Resources\StaticUrls())->lastModifiedAt('tags'));
+    }
+
+    public static function defaultRoutes(): array
+    {
+        return [
+            'discussion list' => ['/all', ['http://localhost/', 'http://localhost/tags']],
+            'tags'            => ['/tags', ['http://localhost/']],
+            'something else'  => ['/pages/home', ['http://localhost/', 'http://localhost/tags']],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('defaultRoutes')]
+    public function static_urls_list_the_homepage_once_and_not_all_discussions(string $defaultRoute, array $expected): void
+    {
+        $this->extension('fof-sitemap');
+        $this->extension('flarum-tags');
+        $this->setting('default_route', $defaultRoute);
+        $this->app();
+
+        $resource = new \FoF\Sitemap\Resources\StaticUrls();
+
+        $this->assertSame($expected, $resource->query()->map(fn (string $route) => $resource->url($route))->values()->all());
     }
 }
