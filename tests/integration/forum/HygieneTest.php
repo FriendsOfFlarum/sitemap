@@ -146,6 +146,7 @@ class HygieneTest extends TestCase
         $this->extension('fof-sitemap');
         $this->extension('flarum-tags');
         $this->setting('default_route', $defaultRoute);
+        $this->extend((new \FoF\Sitemap\Extend\Sitemap())->addStaticUrl('default'));
         $this->app();
 
         $resource = new \FoF\Sitemap\Resources\StaticUrls();

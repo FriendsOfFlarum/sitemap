@@ -42,10 +42,11 @@ class StaticUrls extends Resource
         }
 
         // The route shown on the homepage is canonical there, so it isn't listed twice.
-        $homepageUrl = static::$generator->to('forum')->base().static::$settings->get('default_route');
+        $routes = resolve('flarum.forum.routes')->getRoutes();
+        $homepagePaths = ['/', static::$settings->get('default_route')];
 
         return collect(static::$routes)
-            ->reject(fn (string $route) => $route !== 'index' && $this->url($route) === $homepageUrl)
+            ->reject(fn (string $route) => $route !== 'index' && in_array($routes[$route]['path'] ?? null, $homepagePaths, true))
             ->values();
     }
 
