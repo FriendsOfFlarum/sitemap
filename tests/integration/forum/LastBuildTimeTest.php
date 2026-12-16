@@ -16,6 +16,7 @@ use Carbon\Carbon;
 use Flarum\Discussion\Discussion;
 use Flarum\Post\Post;
 use Flarum\Testing\integration\ConsoleTestCase;
+use FoF\Sitemap\Jobs\TriggerBuildJob;
 use Monolog\Handler\TestHandler;
 use Monolog\Level;
 use Monolog\LogRecord;
@@ -74,6 +75,26 @@ class LastBuildTimeTest extends ConsoleTestCase
 
         $this->assertEquals(200, $this->send($this->request('GET', '/sitemap.xml'))->getStatusCode());
 
+        $this->assertNothingLoggedAboveDebug($log);
+    }
+
+    #[Test]
+    public function queued_build_logs_nothing_above_debug()
+    {
+        $this->setting('fof-sitemap.mode', 'multi-file');
+
+        $log = new TestHandler();
+        $this->app()->getContainer()->make('log')->pushHandler($log);
+
+        (new TriggerBuildJob())->handle();
+
+        $this->assertNotNull($this->storedLastBuildTime());
+        $this->assertNothingLoggedAboveDebug($log);
+    }
+
+    private function assertNothingLoggedAboveDebug(TestHandler $log): void
+    {
+        $this->assertTrue($log->hasDebugRecords());
         $this->assertSame([], array_map(
             fn (LogRecord $record) => $record->message,
             array_filter($log->getRecords(), fn (LogRecord $record) => $record->level->isHigherThan(Level::Debug))
