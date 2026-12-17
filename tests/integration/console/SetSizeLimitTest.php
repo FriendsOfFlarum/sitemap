@@ -19,8 +19,10 @@ use Flarum\Settings\SettingsRepositoryInterface;
 use Flarum\Testing\integration\ConsoleTestCase;
 use Flarum\User\User;
 use FoF\Sitemap\Deploy\DeployInterface;
+use FoF\Sitemap\Exceptions\SetSizeLimitReachedException;
 use FoF\Sitemap\Extend\Sitemap;
 use FoF\Sitemap\Generate\Generator;
+use FoF\Sitemap\Sitemap\Url;
 use FoF\Sitemap\Sitemap\UrlSet;
 use FoF\Sitemap\Tests\integration\LocalizedDiscussionUrlExpander;
 use FoF\Sitemap\Tests\integration\XmlSitemapTestTrait;
@@ -35,9 +37,13 @@ class SetSizeLimitTest extends ConsoleTestCase
 
     private const DISCUSSIONS = 6;
 
+    private static bool $oversizeFirstDiscussion = false;
+
     public function setUp(): void
     {
         parent::setUp();
+
+        self::$oversizeFirstDiscussion = false;
 
         $this->extension('fof-sitemap');
 
@@ -83,6 +89,40 @@ class SetSizeLimitTest extends ConsoleTestCase
         $this->useSizeLimitedSets();
 
         $this->assertSetsWithinLimitWithAllUrlsInOrder($this->getAllSitemapSetBodies());
+    }
+
+    #[Test]
+    public function url_that_alone_exceeds_the_size_limit_fails_the_build_without_overwriting_stored_sets()
+    {
+        $this->setting('fof-sitemap.mode', 'multi-file');
+        $this->extend(
+            (new Sitemap())
+                ->expandUrls(function (Url $url, $resource, mixed $item) {
+                    if (!self::$oversizeFirstDiscussion) {
+                        return null;
+                    }
+
+                    return $item instanceof Discussion && $item->id === 1
+                        ? [$url->withLocation($url->location.'/'.str_repeat('a', self::SIZE_LIMIT))]
+                        : [];
+                })
+        );
+        $this->useSizeLimitedSets();
+
+        $this->runCommand(['command' => 'fof:sitemap:build']);
+        $storedBodies = $this->getAllSitemapSetBodies();
+
+        self::$oversizeFirstDiscussion = true;
+
+        try {
+            $this->app()->getContainer()->make(Generator::class)->generate();
+            $this->fail('Expected '.SetSizeLimitReachedException::class);
+        } catch (SetSizeLimitReachedException $e) {
+            $this->assertStringContainsString('http://localhost/en/d/1-discussion-1/aaa', $e->getMessage());
+            $this->assertStringContainsString('alone exceeds the set size limit', $e->getMessage());
+        }
+
+        $this->assertSame($storedBodies, $this->getAllSitemapSetBodies());
     }
 
     private function useSizeLimitedSets(): void

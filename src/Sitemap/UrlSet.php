@@ -36,12 +36,19 @@ class UrlSet
      */
     private int $bytes = 0;
 
+    private ?XMLWriter $measuringWriter = null;
+
     private static ?int $envelopeBytes = null;
 
     public function add(Url $url)
     {
         if (count($this->urls) >= static::AMOUNT_LIMIT) {
             throw new SetLimitReachedException();
+        }
+
+        // $urls is public: a caller that cleared it reuses the set from scratch.
+        if ($this->urls === []) {
+            $this->bytes = 0;
         }
 
         $urlBytes = strlen($this->renderFragment($url));
@@ -99,13 +106,18 @@ class UrlSet
      */
     private function renderFragment(Url $url): string
     {
-        $writer = new XMLWriter();
-        $writer->openMemory();
-        $writer->setIndent(false);
+        if ($this->measuringWriter === null) {
+            $this->measuringWriter = new XMLWriter();
+            $this->measuringWriter->openMemory();
+            $this->measuringWriter->setIndent(false);
+            // Without a UTF-8 document, libxml writes non-ASCII attribute values as character references.
+            $this->measuringWriter->startDocument('1.0', 'UTF-8');
+            $this->measuringWriter->outputMemory(true);
+        }
 
-        $this->renderUrl($writer, $url, true, true);
+        $this->renderUrl($this->measuringWriter, $url, true, true);
 
-        return $writer->outputMemory();
+        return $this->measuringWriter->outputMemory(true);
     }
 
     /**

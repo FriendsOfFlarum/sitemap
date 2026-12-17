@@ -209,12 +209,19 @@ class Generator
      * Add the URL to the current set; when the set is full, store it and continue in a new one.
      *
      * @param array<int, StoredSet|null> $remotes
+     *
+     * @throws SetSizeLimitReachedException when the URL does not fit even in an empty set
      */
     protected function addToSet(Url $url, UrlSet &$set, array &$remotes, int &$i, OutputInterface $output): void
     {
         try {
             $set->add($url);
-        } catch (SetLimitReachedException|SetSizeLimitReachedException) {
+        } catch (SetLimitReachedException $e) {
+            // Storing the empty set would overwrite a published sitemap-N.xml with an empty urlset.
+            if ($set->urls === []) {
+                throw new SetSizeLimitReachedException("Sitemap URL {$url->location} alone exceeds the set size limit of ".$set::SIZE_LIMIT.' bytes', 0, $e);
+            }
+
             $remotes[$i] = $this->storeSet($i, $set);
 
             $memoryMB = round(memory_get_usage(true) / 1024 / 1024, 2);
@@ -231,7 +238,7 @@ class Generator
             $i++;
 
             $set = $this->newUrlSet();
-            $set->add($url);
+            $this->addToSet($url, $set, $remotes, $i, $output);
         }
     }
 

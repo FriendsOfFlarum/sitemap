@@ -125,6 +125,25 @@ class UrlSetTest extends TestCase
     }
 
     #[Test]
+    public function non_ascii_locations_and_hrefs_count_as_their_utf8_bytes()
+    {
+        $location = 'https://example.com/d/1-über-日本語';
+        $href = 'https://example.com/de/d/1-über-日本語';
+        $fixed = '<url><loc>'.$location.'</loc>'
+            .'<xhtml:link rel="alternate" hreflang="de" href="'.$href.'"/>'
+            .'</url>';
+        $padding = str_repeat('a', self::LIMIT - strlen(self::ENVELOPE) - strlen($fixed));
+        $url = fn (string $padding) => new Url($location, null, null, null, [new Alternative('de', $href.$padding)]);
+
+        $fitting = $this->limitedSet();
+        $fitting->add($url($padding));
+        $this->assertSame(self::LIMIT, strlen($fitting->toXml()));
+
+        $this->expectException(SetSizeLimitReachedException::class);
+        $this->limitedSet()->add($url($padding.'a'));
+    }
+
+    #[Test]
     public function set_stays_within_the_size_limit_when_changefreq_and_priority_are_rendered()
     {
         $this->settings->set('fof-sitemap.include_changefreq', true);
@@ -157,6 +176,26 @@ class UrlSetTest extends TestCase
         }
 
         $this->assertSame([], $set->urls);
+    }
+
+    #[Test]
+    public function set_whose_urls_were_cleared_accepts_urls_up_to_the_full_size_limit_again()
+    {
+        $set = $this->limitedSet();
+        $set->add($this->plainUrl(self::LIMIT - strlen(self::ENVELOPE)));
+
+        $set->urls = [];
+        $set->add($this->plainUrl(self::LIMIT - strlen(self::ENVELOPE)));
+
+        $this->assertCount(1, $set->urls);
+    }
+
+    #[Test]
+    public function size_limit_is_caught_by_code_that_catches_set_limit_reached_exception()
+    {
+        $this->expectException(SetLimitReachedException::class);
+
+        $this->limitedSet()->add($this->plainUrl(self::LIMIT));
     }
 
     #[Test]
