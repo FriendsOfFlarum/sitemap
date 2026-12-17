@@ -100,12 +100,10 @@ class Sitemap implements ExtenderInterface
     }
 
     /**
-     * Replace or remove the URLs generated for each item of every resource.
-     * Expanders from all extensions chain in registration order: each URL one returns is passed to the next.
+     * Replace or remove the URLs generated for each item. Expanders chain in registration order.
      *
-     * The expander receives the FoF\Sitemap\Sitemap\Url, the resource instance and the item (a model, or a
-     * route name for StaticUrls). null keeps the URL; an iterable of Url replaces it, an empty one removes it.
-     * It can be a callable or the ::class of an invokable class, resolved from the container once per sitemap build.
+     * Receives the Url, the resource and the item (a model, or a route name for StaticUrls).
+     * Return null to keep the URL, or an iterable of Url to replace it (empty removes it).
      *
      * @param callable|class-string $expander
      *
@@ -186,7 +184,7 @@ class Sitemap implements ExtenderInterface
         }
 
         if (!empty($this->urlExpanders)) {
-            // Class strings stay unresolved; the Generator resolves them once per build (wrapCallback() would rebuild them per URL).
+            // Resolved once per build by the Generator, not per URL.
             $container->extend('fof-sitemaps.urlExpanders', fn (array $expanders) => array_merge($expanders, $this->urlExpanders));
         }
 

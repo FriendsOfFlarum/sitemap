@@ -22,9 +22,7 @@ class UrlSet
 {
     const AMOUNT_LIMIT = 50000;
 
-    /**
-     * Maximum size in bytes of the uncompressed XML of a set (50 MB, as per sitemaps.org).
-     */
+    /** Uncompressed bytes per set (sitemaps.org). */
     const SIZE_LIMIT = 52428800;
 
     /**
@@ -32,9 +30,6 @@ class UrlSet
      */
     public $urls = [];
 
-    /**
-     * Bytes of the set's XML so far: the envelope plus the <url> entries.
-     */
     private int $bytes = 0;
 
     private ?XMLWriter $measuringWriter = null;
@@ -45,7 +40,7 @@ class UrlSet
             throw new SetLimitReachedException();
         }
 
-        // $urls is public: a caller that cleared it reuses the set from scratch.
+        // $urls is public and may have been cleared by the caller.
         if ($this->urls === []) {
             $this->bytes = strlen($this->renderDocument([], false, false));
         }
@@ -93,15 +88,14 @@ class UrlSet
             $this->renderUrl($writer, $url, $includeChangefreq, $includePriority);
         }
 
-        $writer->fullEndElement(); // urlset: an empty set then renders exactly the envelope add() reserves
+        $writer->fullEndElement(); // urlset
         $writer->endDocument();
 
         return $writer->outputMemory();
     }
 
     /**
-     * Render the <url> entry as toXml() would with changefreq and priority enabled, so its length is an upper bound
-     * whatever the settings are when the set is written.
+     * Renders with changefreq and priority so the length is an upper bound.
      */
     private function renderFragment(Url $url): string
     {
