@@ -41,7 +41,8 @@ class Generator
         protected DeployInterface $deploy,
         protected array $resources,
         protected SettingsRepositoryInterface $settings,
-        protected array $queryModifiers = []
+        protected array $queryModifiers = [],
+        protected array $urlExpanders = []
     ) {
     }
 
@@ -129,7 +130,19 @@ class Generator
             $output = new NullOutput();
         }
 
-        $set = new UrlSet();
+        $urlExpanders = array_map(function ($expander) {
+            if (is_string($expander) && !is_callable($expander)) {
+                $expander = resolve($expander);
+            }
+
+            if (!is_callable($expander)) {
+                throw new UnexpectedValueException('A sitemap URL expander must be callable, got '.get_debug_type($expander));
+            }
+
+            return $expander;
+        }, $this->urlExpanders);
+
+        $set = $this->newUrlSet();
         $remotes = [];
         $i = 0;
 
@@ -163,7 +176,7 @@ class Generator
             // With risky improvements enabled, we can bump the value up because the number of columns returned is fixed
             $chunkSize = $this->chunkSize();
 
-            $this->each($query, function (mixed $item) use (&$output, &$set, $resource, &$remotes, &$i, &$foundResults) {
+            $this->each($query, function (mixed $item) use (&$output, &$set, $resource, &$remotes, &$i, &$foundResults, $urlExpanders) {
                 $this->renewBuildLease();
                 $foundResults = true;
                 $url = new Url(
@@ -174,26 +187,8 @@ class Generator
                     $resource->alternatives($item)
                 );
 
-                try {
-                    $set->add($url);
-                } catch (SetLimitReachedException) {
-                    $remotes[$i] = $this->storeSet($i, $set);
-
-                    $memoryMB = round(memory_get_usage(true) / 1024 / 1024, 2);
-                    $output->writeln("Storing set $i (Memory: {$memoryMB}MB)");
-
-                    // Explicitly clear the URLs array to free memory before creating new set
-                    $set->urls = [];
-
-                    // Force garbage collection after storing large sets
-                    if ($i % 5 == 0) {
-                        gc_collect_cycles();
-                    }
-
-                    $i++;
-
-                    $set = new UrlSet();
-                    $set->add($url);
+                foreach ($this->expandUrl($url, $resource, $item, $urlExpanders) as $expandedUrl) {
+                    $this->addToSet($expandedUrl, $set, $remotes, $i, $output);
                 }
             }, $chunkSize);
 
@@ -214,11 +209,86 @@ class Generator
 
                 $i++;
 
-                $set = new UrlSet();
+                $set = $this->newUrlSet();
             }
         }
 
         return $remotes;
+    }
+
+    /**
+     * @param array<int, StoredSet|null> $remotes
+     */
+    protected function addToSet(Url $url, UrlSet &$set, array &$remotes, int &$i, OutputInterface $output): void
+    {
+        try {
+            $set->add($url);
+        } catch (SetLimitReachedException) {
+            $freshSet = $this->newUrlSet();
+            $freshSet->add($url);
+
+            $remotes[$i] = $this->storeSet($i, $set);
+
+            $memoryMB = round(memory_get_usage(true) / 1024 / 1024, 2);
+            $output->writeln("Storing set $i (Memory: {$memoryMB}MB)");
+
+            // Explicitly clear the URLs array to free memory before creating new set
+            $set->urls = [];
+
+            // Force garbage collection after storing large sets
+            if ($i % 5 == 0) {
+                gc_collect_cycles();
+            }
+
+            $i++;
+
+            $set = $freshSet;
+        }
+    }
+
+    protected function newUrlSet(): UrlSet
+    {
+        return new UrlSet();
+    }
+
+    /**
+     * @param callable[] $urlExpanders
+     *
+     * @return Url[]
+     */
+    protected function expandUrl(Url $url, AbstractResource $resource, mixed $item, array $urlExpanders): array
+    {
+        $urls = [$url];
+
+        foreach ($urlExpanders as $expander) {
+            $expanded = [];
+
+            foreach ($urls as $current) {
+                $result = $expander($current, $resource, $item);
+
+                if ($result === null) {
+                    $expanded[] = $current;
+
+                    continue;
+                }
+
+                if (!is_iterable($result)) {
+                    throw new UnexpectedValueException('A sitemap URL expander must return null or an iterable of '.Url::class.', got '.get_debug_type($result).' (for a URL of '.get_class($resource).')');
+                }
+
+                foreach ($result as $expandedUrl) {
+                    if (!$expandedUrl instanceof Url) {
+                        throw new UnexpectedValueException('A sitemap URL expander must return null or an iterable of '.Url::class.', got iterable containing '.get_debug_type($expandedUrl).' (for a URL of '.get_class($resource).')');
+                    }
+
+                    $expanded[] = $expandedUrl;
+                }
+            }
+
+            $urls = $expanded;
+        }
+
+        return $urls;
     }
 
     protected function each(Builder|Collection $query, callable $callback, int $chunkSize): void

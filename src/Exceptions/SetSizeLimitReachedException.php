@@ -12,8 +12,6 @@
 
 namespace FoF\Sitemap\Exceptions;
 
-use Exception;
-
-class SetSizeLimitReachedException extends Exception
+class SetSizeLimitReachedException extends SetLimitReachedException
 {
 }

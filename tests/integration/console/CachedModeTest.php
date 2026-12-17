@@ -18,6 +18,9 @@ use Flarum\Post\Post;
 use Flarum\Testing\integration\ConsoleTestCase;
 use Flarum\User\User;
 use FoF\Sitemap\Extend\Sitemap;
+use FoF\Sitemap\Generate\Generator;
+use FoF\Sitemap\Tests\integration\ConstructionFailingUrlExpander;
+use FoF\Sitemap\Tests\integration\PrefixedDiscussionUrlExpander;
 use FoF\Sitemap\Tests\integration\XmlSitemapTestTrait;
 use Illuminate\Database\Eloquent\Builder;
 use PHPUnit\Framework\Attributes\Test;
@@ -29,6 +32,8 @@ class CachedModeTest extends ConsoleTestCase
     public function setUp(): void
     {
         parent::setUp();
+
+        ConstructionFailingUrlExpander::$failOnConstruct = false;
 
         $this->extension('fof-sitemap');
 
@@ -334,5 +339,52 @@ class CachedModeTest extends ConsoleTestCase
 
         $this->assertEmpty(array_filter($urls, fn (string $url) => preg_match('/\/d\/\d+/', $url)), 'Cached sitemap should not include the filtered discussion');
         $this->assertNotEmpty(array_filter($urls, fn (string $url) => preg_match('/\/u\/\w+/', $url)), 'Cached sitemap should still include user URLs');
+    }
+
+    #[Test]
+    public function cached_mode_applies_url_expanders()
+    {
+        $this->setting('fof-sitemap.mode', 'multi-file');
+        $this->setting('fof-sitemap-test.url_prefixes', 'a,b');
+
+        $this->extend(
+            (new Sitemap())
+                ->expandUrls(PrefixedDiscussionUrlExpander::class)
+        );
+
+        $output = $this->runCommand([
+            'command' => 'fof:sitemap:build',
+        ]);
+
+        $this->assertStringContainsString('Completed', $output);
+
+        $urls = $this->getAllSitemapUrls();
+        $discussionUrls = array_values(array_filter($urls, fn (string $url) => str_contains($url, '/d/')));
+
+        $this->assertCount(2, $discussionUrls);
+        $this->assertMatchesRegularExpression('#^http://localhost/a/d/1-#', $discussionUrls[0]);
+        $this->assertMatchesRegularExpression('#^http://localhost/b/d/1-#', $discussionUrls[1]);
+        $this->assertNotEmpty(array_filter($urls, fn (string $url) => preg_match('/\/u\/\w+/', $url)), 'Cached sitemap should still include user URLs');
+    }
+
+    #[Test]
+    public function cached_mode_serves_built_sitemaps_without_constructing_url_expanders()
+    {
+        $this->setting('fof-sitemap.mode', 'multi-file');
+
+        $this->extend(
+            (new Sitemap())
+                ->expandUrls(ConstructionFailingUrlExpander::class)
+        );
+
+        $this->assertStringContainsString('Completed', $this->runCommand(['command' => 'fof:sitemap:build']));
+        $builtBodies = $this->getAllSitemapSetBodies();
+
+        ConstructionFailingUrlExpander::$failOnConstruct = true;
+        $container = $this->app()->getContainer();
+        $container->forgetInstance(Generator::class);
+        $container->forgetInstance('fof-sitemaps.urlExpanders');
+
+        $this->assertSame($builtBodies, $this->getAllSitemapSetBodies());
     }
 }

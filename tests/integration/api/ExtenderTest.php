@@ -18,8 +18,13 @@ use Flarum\Post\Post;
 use Flarum\Testing\integration\TestCase;
 use Flarum\User\User;
 use FoF\Sitemap\Extend\Sitemap;
+use FoF\Sitemap\Generate\Generator;
+use FoF\Sitemap\Resources\Resource;
 use FoF\Sitemap\Resources\StaticUrls;
+use FoF\Sitemap\Sitemap\Url;
 use FoF\Sitemap\Tests\integration\ExcludeDiscussionQueryModifier;
+use FoF\Sitemap\Tests\integration\InstanceCountingUrlExpander;
+use FoF\Sitemap\Tests\integration\PrefixedDiscussionUrlExpander;
 use FoF\Sitemap\Tests\integration\TestDiscussionResource;
 use FoF\Sitemap\Tests\integration\TestResource;
 use FoF\Sitemap\Tests\integration\XmlSitemapTestTrait;
@@ -27,6 +32,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use UnexpectedValueException;
 
 class ExtenderTest extends TestCase
 {
@@ -36,6 +42,9 @@ class ExtenderTest extends TestCase
     {
         parent::setUp();
 
+        InstanceCountingUrlExpander::$instances = 0;
+        InstanceCountingUrlExpander::$calls = [];
+
         $this->extension('fof-sitemap');
 
         $this->prepareDatabase([
@@ -43,6 +52,7 @@ class ExtenderTest extends TestCase
                 [
                     'id'             => 1,
                     'title'          => 'Test Discussion',
+                    'slug'           => 'test-discussion',
                     'created_at'     => Carbon::createFromDate(2023, 1, 1)->toDateTimeString(),
                     'last_posted_at' => Carbon::createFromDate(2023, 1, 1)->toDateTimeString(),
                     'user_id'        => 1,
@@ -53,6 +63,7 @@ class ExtenderTest extends TestCase
                 [
                     'id'             => 2,
                     'title'          => 'Second Discussion',
+                    'slug'           => 'second-discussion',
                     'created_at'     => Carbon::createFromDate(2023, 1, 2)->toDateTimeString(),
                     'last_posted_at' => Carbon::createFromDate(2023, 1, 2)->toDateTimeString(),
                     'user_id'        => 1,
@@ -63,6 +74,7 @@ class ExtenderTest extends TestCase
                 [
                     'id'             => 3,
                     'title'          => 'Third Discussion',
+                    'slug'           => 'third-discussion',
                     'created_at'     => Carbon::createFromDate(2023, 1, 3)->toDateTimeString(),
                     'last_posted_at' => Carbon::createFromDate(2023, 1, 3)->toDateTimeString(),
                     'user_id'        => 1,
@@ -439,6 +451,136 @@ class ExtenderTest extends TestCase
         $response = $this->send($this->request('GET', '/sitemap.xml'));
 
         $this->assertEquals(500, $response->getStatusCode());
+    }
+
+    #[Test]
+    public function expand_urls_null_keeps_the_url_and_an_empty_iterable_removes_it()
+    {
+        $calls = [];
+        $this->extend(
+            (new Sitemap())
+                ->expandUrls(function (Url $url, Resource $resource, mixed $item) use (&$calls) {
+                    $calls[] = [$url->location, get_class($resource), $item instanceof Discussion ? $item->id : $item];
+
+                    return $item instanceof Discussion && $item->id === 2 ? [] : null;
+                })
+        );
+
+        $urls = $this->getAllSitemapUrls();
+
+        $this->assertEquals([1, 3], $this->getIdsFromUrls($urls, '/d/'));
+        $this->assertContains('http://localhost/u/testuser', $urls);
+        $this->assertContains(['http://localhost/d/1-test-discussion', \FoF\Sitemap\Resources\Discussion::class, 1], $calls);
+        $this->assertContains(['http://localhost/', StaticUrls::class, 'default'], $calls);
+    }
+
+    #[Test]
+    public function expand_urls_resolves_an_invokable_class_and_replaces_each_url()
+    {
+        $this->setting('fof-sitemap-test.url_prefixes', 'a,b');
+
+        $this->extend(
+            (new Sitemap())
+                ->expandUrls(PrefixedDiscussionUrlExpander::class)
+        );
+
+        $urls = $this->getAllSitemapUrls();
+
+        $this->assertEquals([1, 2, 3], $this->getIdsFromUrls($urls, '/a/d/'));
+        $this->assertEquals([1, 2, 3], $this->getIdsFromUrls($urls, '/b/d/'));
+        $this->assertEquals([], $this->getIdsFromUrls($urls, 'localhost/d/'));
+        $this->assertSame('http://localhost/b/d/1-test-discussion', $urls[array_search('http://localhost/a/d/1-test-discussion', $urls) + 1]);
+
+        $alternates = '<xhtml:link rel="alternate" hreflang="a" href="http://localhost/a/d/1-test-discussion"/>'
+            .'<xhtml:link rel="alternate" hreflang="b" href="http://localhost/b/d/1-test-discussion"/></url>';
+        $this->assertSame(2, substr_count(implode('', $this->getAllSitemapSetBodies()), $alternates));
+    }
+
+    #[Test]
+    public function expand_urls_uses_one_class_instance_per_build()
+    {
+        $this->extend(
+            (new Sitemap())
+                ->expandUrls(InstanceCountingUrlExpander::class)
+        );
+
+        $generator = $this->app()->getContainer()->make(Generator::class);
+
+        $generator->loop();
+        $firstBuildCalls = InstanceCountingUrlExpander::$calls;
+        InstanceCountingUrlExpander::$calls = [];
+        $generator->loop();
+        $secondBuildCalls = InstanceCountingUrlExpander::$calls;
+
+        $this->assertGreaterThan(1, count($firstBuildCalls));
+        $this->assertSame([1], array_values(array_unique($firstBuildCalls)));
+        $this->assertSame(count($firstBuildCalls), count($secondBuildCalls));
+        $this->assertSame([2], array_values(array_unique($secondBuildCalls)));
+    }
+
+    #[Test]
+    public function expand_urls_from_separate_extenders_chain_in_registration_order()
+    {
+        $appendSuffixes = fn (string ...$suffixes) => function (Url $url, Resource $resource, mixed $item) use ($suffixes) {
+            if (!$item instanceof Discussion) {
+                yield $url;
+
+                return;
+            }
+
+            foreach ($suffixes as $suffix) {
+                yield $url->withLocation($url->location.$suffix);
+            }
+        };
+
+        $this->extend(
+            (new Sitemap())->expandUrls($appendSuffixes('/a1', '/a2')),
+            (new Sitemap())->expandUrls($appendSuffixes('/b1', '/b2'))
+        );
+
+        $urls = $this->getAllSitemapUrls();
+
+        $this->assertEquals([
+            'http://localhost/d/1-test-discussion/a1/b1',
+            'http://localhost/d/1-test-discussion/a1/b2',
+            'http://localhost/d/1-test-discussion/a2/b1',
+            'http://localhost/d/1-test-discussion/a2/b2',
+        ], array_values(array_filter($urls, fn (string $url) => str_contains($url, '/d/1-'))));
+        $this->assertContains('http://localhost/', $urls);
+    }
+
+    public static function invalidExpanderResults(): array
+    {
+        return [
+            'a string'                        => ['not urls', 'string'],
+            'an iterable containing a string' => [['http://localhost/x'], 'iterable containing string'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('invalidExpanderResults')]
+    public function expand_urls_rejects_invalid_return_value(mixed $result, string $type)
+    {
+        $this->extend(
+            (new Sitemap())
+                ->expandUrls(fn (Url $url, Resource $resource, mixed $item) => $result)
+        );
+
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage('must return null or an iterable of '.Url::class.', got '.$type);
+
+        $this->app()->getContainer()->make(Generator::class)->loop();
+    }
+
+    #[Test]
+    public function expand_urls_rejects_a_class_that_is_not_invokable()
+    {
+        $this->extend((new Sitemap())->expandUrls(\stdClass::class));
+
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage('must be callable, got stdClass');
+
+        $this->app()->getContainer()->make(Generator::class)->loop();
     }
 
     /**

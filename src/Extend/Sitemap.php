@@ -26,6 +26,7 @@ class Sitemap implements ExtenderInterface
     private array $resourcesToRemove = [];
     private array $resourcesToReplace = [];
     private array $queryModifiers = [];
+    private array $urlExpanders = [];
     private array $staticUrls = [];
     private bool $forceCached = false;
 
@@ -99,6 +100,23 @@ class Sitemap implements ExtenderInterface
     }
 
     /**
+     * Replace or remove the URLs generated for each item. Expanders chain in registration order.
+     *
+     * Receives the Url, the resource and the item (a model, or a route name for StaticUrls).
+     * Return null to keep the URL, or an iterable of Url to replace it (empty removes it).
+     *
+     * @param callable|class-string $expander
+     *
+     * @return self
+     */
+    public function expandUrls(callable|string $expander): self
+    {
+        $this->urlExpanders[] = $expander;
+
+        return $this;
+    }
+
+    /**
      * Add a static URL to the sitemap. Specify the route name.
      *
      * @param string $routeName
@@ -163,6 +181,11 @@ class Sitemap implements ExtenderInterface
 
                 return $modifiers;
             });
+        }
+
+        if (!empty($this->urlExpanders)) {
+            // Resolved once per build by the Generator, not per URL.
+            $container->extend('fof-sitemaps.urlExpanders', fn (array $expanders) => array_merge($expanders, $this->urlExpanders));
         }
 
         // Register static URLs

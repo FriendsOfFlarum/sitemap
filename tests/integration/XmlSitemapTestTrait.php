@@ -57,22 +57,35 @@ trait XmlSitemapTestTrait
      */
     private function getAllSitemapUrls(): array
     {
-        $indexResponse = $this->send($this->request('GET', '/sitemap.xml'));
-        $this->assertEquals(200, $indexResponse->getStatusCode());
-
         $urls = [];
 
-        foreach ($this->getSitemapUrls($indexResponse->getBody()->getContents()) as $sitemapUrl) {
-            $sitemapResponse = $this->send($this->request('GET', parse_url($sitemapUrl, PHP_URL_PATH)));
-            $this->assertEquals(200, $sitemapResponse->getStatusCode());
-
-            $sitemapBody = $sitemapResponse->getBody()->getContents();
+        foreach ($this->getAllSitemapSetBodies() as $sitemapBody) {
             $this->assertValidSitemapXml($sitemapBody);
 
             $urls = array_merge($urls, $this->getUrlsFromSitemap($sitemapBody));
         }
 
         return $urls;
+    }
+
+    /**
+     * Return the raw XML of every set listed in the sitemap index.
+     */
+    private function getAllSitemapSetBodies(): array
+    {
+        $indexResponse = $this->send($this->request('GET', '/sitemap.xml'));
+        $this->assertEquals(200, $indexResponse->getStatusCode());
+
+        $bodies = [];
+
+        foreach ($this->getSitemapUrls($indexResponse->getBody()->getContents()) as $sitemapUrl) {
+            $sitemapResponse = $this->send($this->request('GET', parse_url($sitemapUrl, PHP_URL_PATH)));
+            $this->assertEquals(200, $sitemapResponse->getStatusCode());
+
+            $bodies[] = $sitemapResponse->getBody()->getContents();
+        }
+
+        return $bodies;
     }
 
     private function assertValidSitemapIndexXml(string $xml): void
@@ -102,8 +115,8 @@ trait XmlSitemapTestTrait
         $result = $dom->loadXML($xml);
         $this->assertTrue($result, 'XML should be well-formed');
 
-        // Validate against official sitemap schema
-        $schemaPath = __DIR__.'/../fixtures/sitemap.xsd';
+        // Validate against the official sitemap schema, with xhtml:link alternates
+        $schemaPath = __DIR__.'/../fixtures/sitemap-xhtml.xsd';
         libxml_use_internal_errors(true);
         $isValid = $dom->schemaValidate($schemaPath);
         if (!$isValid) {
