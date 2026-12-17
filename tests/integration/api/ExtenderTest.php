@@ -572,6 +572,17 @@ class ExtenderTest extends TestCase
         $this->app()->getContainer()->make(Generator::class)->loop();
     }
 
+    #[Test]
+    public function expand_urls_rejects_a_class_that_is_not_invokable()
+    {
+        $this->extend((new Sitemap())->expandUrls(\stdClass::class));
+
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage('must be callable, got stdClass');
+
+        $this->app()->getContainer()->make(Generator::class)->loop();
+    }
+
     /**
      * Return the sorted, unique numeric IDs that follow $pathPrefix in the given URLs.
      */

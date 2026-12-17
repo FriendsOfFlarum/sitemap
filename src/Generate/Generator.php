@@ -130,7 +130,17 @@ class Generator
             $output = new NullOutput();
         }
 
-        $urlExpanders = array_map(fn ($expander) => is_string($expander) && !is_callable($expander) ? resolve($expander) : $expander, $this->urlExpanders);
+        $urlExpanders = array_map(function ($expander) {
+            if (is_string($expander) && !is_callable($expander)) {
+                $expander = resolve($expander);
+            }
+
+            if (!is_callable($expander)) {
+                throw new UnexpectedValueException('A sitemap URL expander must be callable, got '.get_debug_type($expander));
+            }
+
+            return $expander;
+        }, $this->urlExpanders);
 
         $set = $this->newUrlSet();
         $remotes = [];
@@ -207,9 +217,6 @@ class Generator
     }
 
     /**
-     * Add the URL to the current set; when the set is full, continue in a new one and store the full set.
-     * A URL that does not fit in an empty set throws before anything is stored.
-     *
      * @param array<int, StoredSet|null> $remotes
      */
     protected function addToSet(Url $url, UrlSet &$set, array &$remotes, int &$i, OutputInterface $output): void
