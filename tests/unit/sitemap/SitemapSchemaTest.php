@@ -13,7 +13,7 @@
 namespace FoF\Sitemap\Tests\Unit\Sitemap;
 
 use Flarum\Testing\unit\TestCase;
-use FoF\Sitemap\Tests\integration\XmlSitemapTestTrait;
+use FoF\Sitemap\Tests\SitemapSchemaAssertions;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
@@ -22,7 +22,7 @@ use PHPUnit\Framework\Attributes\Test;
  */
 class SitemapSchemaTest extends TestCase
 {
-    use XmlSitemapTestTrait;
+    use SitemapSchemaAssertions;
 
     private const LOC = '<loc>https://example.com/d/1</loc>';
     private const DATES = '<lastmod>2023-01-01T00:00:00+00:00</lastmod><changefreq>daily</changefreq><priority>0.5</priority>';
@@ -40,6 +40,8 @@ class SitemapSchemaTest extends TestCase
             'alternate right after loc'   => [self::LOC.self::LINK.self::DATES, "Element '{http://www.sitemaps.org/schemas/sitemap/0.9}lastmod': This element is not expected"],
             'unknown xhtml element'       => [self::LOC.self::DATES.'<xhtml:meta name="x" content="y"/>', "Element '{http://www.w3.org/1999/xhtml}meta': No matching global element declaration"],
             'alternate without hreflang'  => [self::LOC.self::DATES.'<xhtml:link rel="alternate" href="https://example.com/en/d/1"/>', "The attribute 'hreflang' is required"],
+            'link with another rel'       => [self::LOC.self::DATES.'<xhtml:link rel="canonical" hreflang="en" href="https://example.com/en/d/1"/>', "The value 'canonical' does not match the fixed value constraint 'alternate'"],
+            'hreflang not a language tag' => [self::LOC.self::DATES.'<xhtml:link rel="alternate" hreflang="en_US" href="https://example.com/en/d/1"/>', "'en_US' is not a valid value of the atomic type 'xs:language'"],
         ];
     }
 

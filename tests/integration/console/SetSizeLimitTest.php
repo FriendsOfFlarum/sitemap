@@ -144,9 +144,7 @@ class SetSizeLimitTest extends ConsoleTestCase
         foreach ($bodies as $i => $body) {
             $this->assertLessThanOrEqual(self::SIZE_LIMIT, strlen($body), "Set $i exceeds the size limit");
 
-            $dom = new \DOMDocument();
-            $this->assertTrue($dom->loadXML($body), "Set $i is not well-formed XML");
-            $this->assertSame('urlset', $dom->documentElement->localName);
+            $this->assertValidSitemapXml($body);
 
             $setUrls = $this->getUrlsFromSitemap($body);
             if (array_filter($setUrls, fn (string $url) => str_contains($url, '/d/'))) {

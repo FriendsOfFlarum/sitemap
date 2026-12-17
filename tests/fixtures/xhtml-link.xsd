@@ -6,8 +6,8 @@
             attributeFormDefault="unqualified">
   <xsd:element name="link">
     <xsd:complexType>
-      <xsd:attribute name="rel" type="xsd:string" use="required"/>
-      <xsd:attribute name="hreflang" type="xsd:string" use="required"/>
+      <xsd:attribute name="rel" type="xsd:string" fixed="alternate" use="required"/>
+      <xsd:attribute name="hreflang" type="xsd:language" use="required"/>
       <xsd:attribute name="href" type="xsd:anyURI" use="required"/>
     </xsd:complexType>
   </xsd:element>

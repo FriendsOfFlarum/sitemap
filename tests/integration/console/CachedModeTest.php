@@ -356,6 +356,7 @@ class CachedModeTest extends ConsoleTestCase
 
         $urls = [];
         foreach ($this->getAllSitemapSetBodies() as $body) {
+            $this->assertValidSitemapXml($body);
             $urls = array_merge($urls, $this->getUrlsFromSitemap($body));
         }
         $discussionUrls = array_values(array_filter($urls, fn (string $url) => str_contains($url, '/d/')));

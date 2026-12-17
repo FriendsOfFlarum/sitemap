@@ -20,11 +20,14 @@ use FoF\Sitemap\Exceptions\SetSizeLimitReachedException;
 use FoF\Sitemap\Sitemap\Alternative;
 use FoF\Sitemap\Sitemap\Url;
 use FoF\Sitemap\Sitemap\UrlSet;
+use FoF\Sitemap\Tests\SitemapSchemaAssertions;
 use Illuminate\Container\Container;
 use PHPUnit\Framework\Attributes\Test;
 
 class UrlSetTest extends TestCase
 {
+    use SitemapSchemaAssertions;
+
     public const LIMIT = 1000;
 
     /**
@@ -145,6 +148,7 @@ class UrlSetTest extends TestCase
         $fitting = $this->limitedSet();
         $fitting->add($url($padding));
         $this->assertSame(str_replace('</urlset>', $start.$padding.$end.'</urlset>', self::ENVELOPE), $fitting->toXml());
+        $this->assertValidSitemapXml($fitting->toXml());
 
         $this->expectException(SetSizeLimitReachedException::class);
         $this->limitedSet()->add($url($padding.'a'));

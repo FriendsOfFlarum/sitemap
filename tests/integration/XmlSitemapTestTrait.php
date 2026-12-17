@@ -12,8 +12,12 @@
 
 namespace FoF\Sitemap\Tests\integration;
 
+use FoF\Sitemap\Tests\SitemapSchemaAssertions;
+
 trait XmlSitemapTestTrait
 {
+    use SitemapSchemaAssertions;
+
     private function parseXmlWithNamespace(string $xml): \DOMXPath
     {
         $dom = new \DOMDocument();
@@ -106,34 +110,5 @@ trait XmlSitemapTestTrait
         }
         $this->assertTrue($isValid, 'XML should validate against sitemap index schema');
         libxml_clear_errors();
-    }
-
-    private function assertValidSitemapXml(string $xml): void
-    {
-        $errors = $this->sitemapSchemaErrors($xml);
-
-        $this->assertSame([], $errors, 'XML does not validate against sitemap schema: '.implode(', ', $errors));
-    }
-
-    /**
-     * Validate against the official sitemap schema, with xhtml:link alternates allowed after <priority>.
-     *
-     * @return string[] the validation error messages
-     */
-    private function sitemapSchemaErrors(string $xml): array
-    {
-        $dom = new \DOMDocument();
-        $this->assertTrue($dom->loadXML($xml), 'XML should be well-formed');
-
-        $useInternalErrors = libxml_use_internal_errors(true);
-        libxml_clear_errors();
-
-        $dom->schemaValidate(__DIR__.'/../fixtures/sitemap-xhtml.xsd');
-        $errors = array_map(fn (\LibXMLError $error) => trim($error->message), libxml_get_errors());
-
-        libxml_clear_errors();
-        libxml_use_internal_errors($useInternalErrors);
-
-        return $errors;
     }
 }
