@@ -264,7 +264,7 @@ class SitemapTagsTest extends TestCase
         $sitemapUrls = $this->getSitemapUrls($indexResponse->getBody()->getContents());
 
         $foundTagsRoute = false;
-        $foundAllRoute = false;
+        $foundHomepage = false;
 
         foreach ($sitemapUrls as $sitemapUrl) {
             $sitemapPath = parse_url($sitemapUrl, PHP_URL_PATH);
@@ -285,15 +285,14 @@ class SitemapTagsTest extends TestCase
                     if (preg_match('/\/tags$/', $url)) {
                         $foundTagsRoute = true;
                     }
-                    // Check for /all route (should still be present)
-                    if (preg_match('/\/all$/', $url)) {
-                        $foundAllRoute = true;
+                    if ($url === 'http://localhost/') {
+                        $foundHomepage = true;
                     }
                 }
             }
         }
 
         $this->assertFalse($foundTagsRoute, 'Should not include /tags route when tags are excluded');
-        $this->assertTrue($foundAllRoute, 'Should still include /all route when only tags are excluded');
+        $this->assertTrue($foundHomepage, 'Should still include the homepage when only tags are excluded');
     }
 }
