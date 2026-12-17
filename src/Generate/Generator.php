@@ -205,7 +205,8 @@ class Generator
     }
 
     /**
-     * Add the URL to the current set; when the set is full, store it and continue in a new one.
+     * Add the URL to the current set; when the set is full, continue in a new one and store the full set.
+     * A URL that does not fit in an empty set throws before anything is stored.
      *
      * @param array<int, StoredSet|null> $remotes
      */
@@ -213,11 +214,9 @@ class Generator
     {
         try {
             $set->add($url);
-        } catch (SetLimitReachedException $e) {
-            // The URL alone exceeds the size limit: storing the empty set would overwrite a published sitemap-N.xml.
-            if ($set->urls === []) {
-                throw $e;
-            }
+        } catch (SetLimitReachedException) {
+            $freshSet = $this->newUrlSet();
+            $freshSet->add($url);
 
             $remotes[$i] = $this->storeSet($i, $set);
 
@@ -234,8 +233,7 @@ class Generator
 
             $i++;
 
-            $set = $this->newUrlSet();
-            $set->add($url);
+            $set = $freshSet;
         }
     }
 

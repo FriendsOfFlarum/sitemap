@@ -40,11 +40,14 @@ class SetSizeLimitTest extends ConsoleTestCase
 
     private static ?int $oversizeDiscussion = null;
 
+    private static ?string $oversizePrefix = null;
+
     public function setUp(): void
     {
         parent::setUp();
 
         self::$oversizeDiscussion = null;
+        self::$oversizePrefix = null;
 
         $this->extension('fof-sitemap');
 
@@ -95,20 +98,21 @@ class SetSizeLimitTest extends ConsoleTestCase
     public static function oversizeDiscussions(): array
     {
         return [
-            'first item of a fresh set' => [1],
-            'after stored URLs'         => [2],
+            'first item of a fresh set'     => [1, 'a'],
+            'after stored URLs'             => [2, 'a'],
+            'after URLs in the current set' => [2, 'b'],
         ];
     }
 
     #[Test]
     #[DataProvider('oversizeDiscussions')]
-    public function url_that_alone_exceeds_the_size_limit_fails_the_build_without_storing_an_empty_set(int $discussionId)
+    public function url_that_alone_exceeds_the_size_limit_fails_the_build_and_leaves_the_published_sets_intact(int $discussionId, string $prefix)
     {
         $this->setting('fof-sitemap.mode', 'multi-file');
         $this->extend(
             (new Sitemap())
                 ->expandUrls(function (Url $url, $resource, mixed $item) {
-                    return $item instanceof Discussion && $item->id === self::$oversizeDiscussion
+                    return $item instanceof Discussion && $item->id === self::$oversizeDiscussion && str_contains($url->location, '/'.self::$oversizePrefix.'/d/')
                         ? [$url->withLocation($url->location.'/'.str_repeat('a', self::SIZE_LIMIT))]
                         : null;
                 })
@@ -119,6 +123,7 @@ class SetSizeLimitTest extends ConsoleTestCase
         $storedBodies = $this->getAllSitemapSetBodies();
 
         self::$oversizeDiscussion = $discussionId;
+        self::$oversizePrefix = $prefix;
 
         try {
             $this->app()->getContainer()->make(Generator::class)->generate();
