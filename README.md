@@ -221,7 +221,7 @@ return [
 ];
 ```
 
-The expander receives the `Url` built for an item, the resource instance and the item itself (a model, or a `Collection` item such as a route name for `StaticUrls`). It can be a callable or the `::class` of an invokable class, resolved from the container.
+The expander receives the `Url` built for an item, the resource instance and the item itself (a model, or a `Collection` item such as a route name for `StaticUrls`). It can be a callable or the `::class` of an invokable class, resolved from the container once per generator, so one instance serves all URLs of a build.
 
 - Returning `null` keeps the URL unchanged.
 - Returning an iterable of `Url` replaces the URL with those URLs; an empty iterable removes it from the sitemap.

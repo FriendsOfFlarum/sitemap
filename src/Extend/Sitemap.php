@@ -108,7 +108,8 @@ class Sitemap implements ExtenderInterface
      * itself (a model, or a Collection item such as a route name for StaticUrls). Returning null keeps the URL
      * unchanged; returning an iterable of FoF\Sitemap\Sitemap\Url replaces the URL with those URLs, so an empty
      * iterable removes it from the sitemap.
-     * The expander can be a callable or the ::class of an invokable class, which is resolved from the container.
+     * The expander can be a callable or the ::class of an invokable class, which is resolved from the container
+     * once per generator, so one instance serves all URLs of a build.
      *
      * @param callable|class-string $expander
      *
@@ -190,8 +191,9 @@ class Sitemap implements ExtenderInterface
 
         if (!empty($this->urlExpanders)) {
             $container->extend('fof-sitemaps.urlExpanders', function (array $expanders) use ($container) {
+                // Resolved here, once per generator: ContainerUtil::wrapCallback() would build the class for every URL.
                 foreach ($this->urlExpanders as $expander) {
-                    $expanders[] = ContainerUtil::wrapCallback($expander, $container);
+                    $expanders[] = is_string($expander) && !is_callable($expander) ? $container->make($expander) : $expander;
                 }
 
                 return $expanders;

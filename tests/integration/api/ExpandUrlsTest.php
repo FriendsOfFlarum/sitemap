@@ -22,6 +22,7 @@ use FoF\Sitemap\Generate\Generator;
 use FoF\Sitemap\Resources\Resource;
 use FoF\Sitemap\Resources\StaticUrls;
 use FoF\Sitemap\Sitemap\Url;
+use FoF\Sitemap\Tests\integration\CountingUrlExpander;
 use FoF\Sitemap\Tests\integration\LocalizedDiscussionUrlExpander;
 use FoF\Sitemap\Tests\integration\XmlSitemapTestTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -149,6 +150,23 @@ class ExpandUrlsTest extends TestCase
             $dom->loadXML($body);
             $this->assertEquals('http://www.w3.org/1999/xhtml', $dom->documentElement->lookupNamespaceURI('xhtml'));
         }
+    }
+
+    #[Test]
+    public function url_expander_class_is_constructed_once_for_all_urls_of_a_build()
+    {
+        CountingUrlExpander::$instances = 0;
+        CountingUrlExpander::$invocations = 0;
+
+        $this->extend(
+            (new Sitemap())
+                ->expandUrls(CountingUrlExpander::class)
+        );
+
+        $this->app()->getContainer()->make(Generator::class)->loop();
+
+        $this->assertGreaterThan(2, CountingUrlExpander::$invocations, 'The expander should run for every URL');
+        $this->assertSame(1, CountingUrlExpander::$instances);
     }
 
     #[Test]
