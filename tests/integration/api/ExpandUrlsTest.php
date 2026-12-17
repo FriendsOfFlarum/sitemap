@@ -230,7 +230,7 @@ class ExpandUrlsTest extends TestCase
         );
 
         $this->expectException(UnexpectedValueException::class);
-        $this->expectExceptionMessage('Sitemap URL expander for '.\FoF\Sitemap\Resources\Discussion::class.' must return null or an iterable of '.Url::class.', got '.$type);
+        $this->expectExceptionMessage('A sitemap URL expander must return null or an iterable of '.Url::class.', got '.$type.' (for a URL of '.\FoF\Sitemap\Resources\Discussion::class.')');
 
         $this->app()->getContainer()->make(Generator::class)->loop();
     }

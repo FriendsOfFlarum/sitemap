@@ -267,12 +267,12 @@ class Generator
                 }
 
                 if (!is_iterable($result)) {
-                    throw new UnexpectedValueException('Sitemap URL expander for '.get_class($resource).' must return null or an iterable of '.Url::class.', got '.get_debug_type($result));
+                    throw new UnexpectedValueException('A sitemap URL expander must return null or an iterable of '.Url::class.', got '.get_debug_type($result).' (for a URL of '.get_class($resource).')');
                 }
 
                 foreach ($result as $expandedUrl) {
                     if (!$expandedUrl instanceof Url) {
-                        throw new UnexpectedValueException('Sitemap URL expander for '.get_class($resource).' must return null or an iterable of '.Url::class.', got iterable containing '.get_debug_type($expandedUrl));
+                        throw new UnexpectedValueException('A sitemap URL expander must return null or an iterable of '.Url::class.', got iterable containing '.get_debug_type($expandedUrl).' (for a URL of '.get_class($resource).')');
                     }
 
                     $expanded[] = $expandedUrl;
