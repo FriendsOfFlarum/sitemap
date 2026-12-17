@@ -331,9 +331,9 @@ Both default to off whenever no explicit choice is saved, including on existing 
 ### Homepage
 
 The sitemap lists the homepage as `/`, whichever page is set as the homepage, and
-not at that page's own address too. The "All Discussions" list (`/all`) isn't
-listed: its discussions are in the sitemap themselves. In a `StaticUrls` query
-modifier, the `index` route stands for the homepage; removing it removes `/`.
+not at that page's own address too. The "All Discussions" list (`/all`) is listed
+when it isn't the homepage. In a `StaticUrls` query modifier, the `default` route
+stands for the homepage and `index` for `/all`.
 
 ### Sitemap timestamps and optional hints
 

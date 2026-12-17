@@ -41,20 +41,19 @@ class StaticUrls extends Resource
             static::addRoute('tags');
         }
 
-        // The route shown on the homepage is canonical there, so it isn't listed twice.
+        // `default` is the homepage at `/`; the page shown there isn't listed again at its own path.
         $routes = resolve('flarum.forum.routes')->getRoutes();
         $homepagePaths = ['/', static::$settings->get('default_route')];
 
-        return collect(static::$routes)
-            ->reject(fn (string $route) => $route !== 'index' && in_array($routes[$route]['path'] ?? null, $homepagePaths, true))
+        return collect(['default', ...static::$routes])
+            ->reject(fn (string $route) => $route !== 'default' && in_array($routes[$route]['path'] ?? null, $homepagePaths, true))
+            ->unique()
             ->values();
     }
 
     public function url($routeName): string
     {
-        // `index` stands for the homepage. `/all` is left out even when it is another
-        // page: it only repeats what the tag and discussion pages hold.
-        return $this->generateRouteUrl($routeName === 'index' ? 'default' : $routeName);
+        return $this->generateRouteUrl($routeName);
     }
 
     public function priority(): float
@@ -69,7 +68,10 @@ class StaticUrls extends Resource
 
     public function lastModifiedAt($routeName): ?Carbon
     {
-        if ($routeName !== 'index' || static::$settings->get('default_route') !== '/all') {
+        $listsAllDiscussions = $routeName === 'index'
+            || ($routeName === 'default' && static::$settings->get('default_route') === '/all');
+
+        if (!$listsAllDiscussions) {
             return null;
         }
 

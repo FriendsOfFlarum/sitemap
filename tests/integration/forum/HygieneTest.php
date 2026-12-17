@@ -49,7 +49,7 @@ class HygieneTest extends TestCase
         \Flarum\Discussion\Discussion::whereVisibleTo(new \Flarum\User\Guest())->first();
         $db->enableQueryLog();
         $resource = new \FoF\Sitemap\Resources\StaticUrls();
-        $this->assertSame('2026-02-01', $resource->lastModifiedAt('index')?->toDateString());
+        $this->assertSame('2026-02-01', $resource->lastModifiedAt('default')?->toDateString());
         $this->assertCount(1, $db->getQueryLog());
     }
 
@@ -60,9 +60,9 @@ class HygieneTest extends TestCase
         $this->setting('default_route', '/all');
         $container = $this->app()->getContainer();
         $resource = new \FoF\Sitemap\Resources\StaticUrls();
-        $this->assertNull($resource->lastModifiedAt('index'));
+        $this->assertNull($resource->lastModifiedAt('default'));
         $container->make(\Flarum\Settings\SettingsRepositoryInterface::class)->set('default_route', '/pages/home');
-        $this->assertNull($resource->lastModifiedAt('index'));
+        $this->assertNull($resource->lastModifiedAt('default'));
         $this->assertNull($resource->lastModifiedAt('tags'));
         $this->assertNull($resource->lastModifiedAt('third-party.route'));
     }
@@ -114,7 +114,7 @@ class HygieneTest extends TestCase
         ]]);
         $this->app();
         $resource = new \FoF\Sitemap\Resources\StaticUrls();
-        $this->assertSame('2026-02-01', $resource->lastModifiedAt('index')?->toDateString());
+        $this->assertSame('2026-02-01', $resource->lastModifiedAt('default')?->toDateString());
     }
 
     #[Test]
@@ -134,14 +134,14 @@ class HygieneTest extends TestCase
     {
         return [
             'discussion list' => ['/all', ['http://localhost/', 'http://localhost/tags']],
-            'tags'            => ['/tags', ['http://localhost/']],
-            'something else'  => ['/pages/home', ['http://localhost/', 'http://localhost/tags']],
+            'tags'            => ['/tags', ['http://localhost/', 'http://localhost/all']],
+            'something else'  => ['/pages/home', ['http://localhost/', 'http://localhost/all', 'http://localhost/tags']],
         ];
     }
 
     #[Test]
     #[DataProvider('defaultRoutes')]
-    public function static_urls_list_the_homepage_once_and_not_all_discussions(string $defaultRoute, array $expected): void
+    public function static_urls_list_the_homepage_once(string $defaultRoute, array $expected): void
     {
         $this->extension('fof-sitemap');
         $this->extension('flarum-tags');
