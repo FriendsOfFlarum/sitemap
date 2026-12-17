@@ -100,16 +100,12 @@ class Sitemap implements ExtenderInterface
     }
 
     /**
-     * Expand or replace each URL of the sitemap, for example to list one URL per language with hreflang alternates.
-     * Applies to the URLs of all resources. Expanders from all extensions stack and run in registration order:
-     * each URL returned by one expander is passed to the next.
+     * Replace or remove the URLs generated for each item of every resource.
+     * Expanders from all extensions chain in registration order: each URL one returns is passed to the next.
      *
-     * The expander receives the FoF\Sitemap\Sitemap\Url built for an item, the resource instance and the item
-     * itself (a model, or a Collection item such as a route name for StaticUrls). Returning null keeps the URL
-     * unchanged; returning an iterable of FoF\Sitemap\Sitemap\Url replaces the URL with those URLs, so an empty
-     * iterable removes it from the sitemap.
-     * The expander can be a callable or the ::class of an invokable class, which is resolved from the container
-     * once per generator, so one instance serves all URLs of a build.
+     * The expander receives the FoF\Sitemap\Sitemap\Url, the resource instance and the item (a model, or a
+     * route name for StaticUrls). null keeps the URL; an iterable of Url replaces it, an empty one removes it.
+     * It can be a callable or the ::class of an invokable class, resolved once from the container, not per URL.
      *
      * @param callable|class-string $expander
      *

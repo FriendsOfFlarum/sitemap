@@ -69,7 +69,7 @@ The extension ensures full search engine compliance:
 - **Unified URLs**: Consistent structure (`/sitemap.xml`, `/sitemap-1.xml`) regardless of storage
 - **Automatic Proxying**: External storage content proxied through your domain
 - **Google Search Console Compatible**: Works seamlessly with all major search engines
-- **Size Limits**: Each sitemap file holds at most 50,000 URLs and 50 MB uncompressed; a new file starts before either limit is crossed
+- **Size Limits**: A new sitemap file starts before one would exceed 50,000 URLs or 50 MB uncompressed
 
 ### Scheduling
 
@@ -187,7 +187,7 @@ Things to keep in mind:
 
 #### Expanding URLs
 
-`expandUrls()` registers an expander that can replace each URL with several, or drop it. It receives the `Url`, the resource and the item, and can be a callable or an invokable `::class`. Return `null` to keep the URL, an iterable of `Url` to replace it (use `Url::withLocation()` / `withAlternatives()`), or an empty iterable to remove it. Expanders from all extensions run in registration order, in runtime and cached mode. The Risky Performance Improvements column limits above also apply to the item. In runtime mode, count expanded URLs against the runtime guidance.
+`expandUrls()` registers a callable or invokable `::class` that receives the `Url`, the resource and the item. Return `null` to keep the URL, an iterable of `Url` to replace it (see `Url::withLocation()` / `withAlternatives()`), or an empty iterable to remove it. Expanders from all extensions chain in registration order, in runtime and cached mode. With Risky Performance Improvements, a discussion item has only the columns listed above. In runtime mode, expanded URLs count towards the 10,000-item guidance.
 
 #### Creating Custom Resources
 
