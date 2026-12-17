@@ -32,7 +32,8 @@ class UrlTest extends TestCase
         $this->assertNotSame($url, $copy);
         $this->assertSame('https://example.com/b/d/1', $copy->location);
         $this->assertNull($copy->alternatives);
-        $this->assertSame($lastModified, $copy->lastModified);
+        $this->assertEquals($lastModified, $copy->lastModified);
+        $this->assertNotSame($lastModified, $copy->lastModified);
         $this->assertSame('daily', $copy->changeFrequency);
         $this->assertSame(0.5, $copy->priority);
         $this->assertSame('https://example.com/d/1', $url->location);

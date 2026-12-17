@@ -25,6 +25,11 @@ class Url
     ) {
     }
 
+    public function __clone()
+    {
+        $this->lastModified = $this->lastModified?->copy();
+    }
+
     public function withLocation(string $location): static
     {
         $url = clone $this;
