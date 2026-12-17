@@ -34,15 +34,15 @@ class Disk implements DeployInterface, PrunesSets
     {
         $path = "sitemap-$setIndex.xml";
 
-        $this->logger->info("[FoF Sitemap] Disk: Storing set $setIndex to path: $path");
-        $this->logger->info('[FoF Sitemap] Disk: Full filesystem path: '.$this->sitemapStorage->url($path));
+        $this->logger->debug("[FoF Sitemap] Disk: Storing set $setIndex to path: $path");
+        $this->logger->debug('[FoF Sitemap] Disk: Full filesystem path: '.$this->sitemapStorage->url($path));
 
         try {
             $result = $this->sitemapStorage->put($path, $set);
             if (!$result) {
                 throw new \RuntimeException('Unable to store sitemap set: '.$path);
             }
-            $this->logger->info("[FoF Sitemap] Disk: Successfully stored set $setIndex, result: ".'true');
+            $this->logger->debug("[FoF Sitemap] Disk: Successfully stored set $setIndex, result: ".'true');
         } catch (\Exception $e) {
             $this->logger->error("[FoF Sitemap] Disk: Failed to store set $setIndex: ".$e->getMessage());
 
@@ -57,14 +57,14 @@ class Disk implements DeployInterface, PrunesSets
 
     public function storeIndex(string $index): ?string
     {
-        $this->logger->info('[FoF Sitemap] Disk: Storing index to sitemap.xml');
+        $this->logger->debug('[FoF Sitemap] Disk: Storing index to sitemap.xml');
 
         try {
             $result = $this->indexStorage->put('sitemap.xml', $index);
             if (!$result) {
                 throw new \RuntimeException('Unable to publish sitemap index');
             }
-            $this->logger->info('[FoF Sitemap] Disk: Successfully stored index, result: '.'true');
+            $this->logger->debug('[FoF Sitemap] Disk: Successfully stored index, result: '.'true');
         } catch (\Exception $e) {
             $this->logger->error('[FoF Sitemap] Disk: Failed to store index: '.$e->getMessage());
 
