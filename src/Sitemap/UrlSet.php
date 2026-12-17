@@ -15,6 +15,7 @@ namespace FoF\Sitemap\Sitemap;
 use Flarum\Settings\SettingsRepositoryInterface;
 use FoF\Sitemap\Exceptions\SetLimitReachedException;
 use FoF\Sitemap\Exceptions\SetSizeLimitReachedException;
+use Illuminate\Support\Str;
 use XMLWriter;
 
 class UrlSet
@@ -32,13 +33,11 @@ class UrlSet
     public $urls = [];
 
     /**
-     * Bytes of the <url> entries added so far.
+     * Bytes of the set's XML so far: the envelope plus the <url> entries.
      */
     private int $bytes = 0;
 
     private ?XMLWriter $measuringWriter = null;
-
-    private static ?int $envelopeBytes = null;
 
     public function add(Url $url)
     {
@@ -48,13 +47,13 @@ class UrlSet
 
         // $urls is public: a caller that cleared it reuses the set from scratch.
         if ($this->urls === []) {
-            $this->bytes = 0;
+            $this->bytes = strlen($this->renderDocument([], false, false));
         }
 
         $urlBytes = strlen($this->renderFragment($url));
 
-        if ($this->envelopeBytes() + $this->bytes + $urlBytes > static::SIZE_LIMIT) {
-            throw new SetSizeLimitReachedException();
+        if ($this->bytes + $urlBytes > static::SIZE_LIMIT) {
+            throw new SetSizeLimitReachedException('Sitemap URL '.Str::limit($url->location, 100).' ('.$urlBytes.' bytes) does not fit in a set of '.static::SIZE_LIMIT.' bytes');
         }
 
         $this->urls[] = $url;
@@ -94,7 +93,7 @@ class UrlSet
             $this->renderUrl($writer, $url, $includeChangefreq, $includePriority);
         }
 
-        $writer->endElement(); // urlset
+        $writer->fullEndElement(); // urlset: an empty set then renders exactly the envelope add() reserves
         $writer->endDocument();
 
         return $writer->outputMemory();
@@ -118,19 +117,6 @@ class UrlSet
         $this->renderUrl($this->measuringWriter, $url, true, true);
 
         return $this->measuringWriter->outputMemory(true);
-    }
-
-    /**
-     * Bytes toXml() writes around the <url> entries: XML declaration, <urlset> start and end tags.
-     */
-    private function envelopeBytes(): int
-    {
-        if (self::$envelopeBytes === null) {
-            $probe = new Url('');
-            self::$envelopeBytes = strlen($this->renderDocument([$probe], false, false)) - strlen($this->renderFragment($probe));
-        }
-
-        return self::$envelopeBytes;
     }
 
     /**
@@ -158,7 +144,7 @@ class UrlSet
             $writer->writeElement('priority', (string) $url->priority);
         }
 
-        // Alternative language links: the sitemap schema only allows foreign elements after <priority>
+        // Alternates last: the sitemap schema allows foreign elements only after <priority>
         if ($url->alternatives) {
             foreach ($url->alternatives as $alt) {
                 $writer->startElement('xhtml:link');

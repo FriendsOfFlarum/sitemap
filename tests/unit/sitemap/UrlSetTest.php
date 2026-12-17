@@ -195,14 +195,15 @@ class UrlSetTest extends TestCase
     }
 
     #[Test]
-    public function url_larger_than_the_size_limit_is_rejected_even_by_an_empty_set()
+    public function url_larger_than_the_size_limit_is_rejected_even_by_an_empty_set_naming_its_shortened_location()
     {
         $set = $this->limitedSet();
 
         try {
             $set->add($this->plainUrl(self::LIMIT));
             $this->fail('Expected '.SetSizeLimitReachedException::class);
-        } catch (SetSizeLimitReachedException) {
+        } catch (SetSizeLimitReachedException $e) {
+            $this->assertSame('Sitemap URL https://example.com/'.str_repeat('a', 80).'... (1000 bytes) does not fit in a set of 1000 bytes', $e->getMessage());
         }
 
         $this->assertSame([], $set->urls);

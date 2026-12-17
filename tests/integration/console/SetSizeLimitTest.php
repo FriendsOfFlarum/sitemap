@@ -118,8 +118,7 @@ class SetSizeLimitTest extends ConsoleTestCase
             $this->app()->getContainer()->make(Generator::class)->generate();
             $this->fail('Expected '.SetSizeLimitReachedException::class);
         } catch (SetSizeLimitReachedException $e) {
-            $this->assertStringContainsString('http://localhost/en/d/1-discussion-1/aaa', $e->getMessage());
-            $this->assertStringContainsString('alone exceeds the set size limit', $e->getMessage());
+            $this->assertStringContainsString('does not fit in a set of '.self::SIZE_LIMIT.' bytes', $e->getMessage());
         }
 
         $this->assertSame($storedBodies, $this->getAllSitemapSetBodies());
