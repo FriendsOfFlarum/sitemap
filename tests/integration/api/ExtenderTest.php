@@ -23,6 +23,7 @@ use FoF\Sitemap\Resources\Resource;
 use FoF\Sitemap\Resources\StaticUrls;
 use FoF\Sitemap\Sitemap\Url;
 use FoF\Sitemap\Tests\integration\ExcludeDiscussionQueryModifier;
+use FoF\Sitemap\Tests\integration\InstanceCountingUrlExpander;
 use FoF\Sitemap\Tests\integration\PrefixedDiscussionUrlExpander;
 use FoF\Sitemap\Tests\integration\TestDiscussionResource;
 use FoF\Sitemap\Tests\integration\TestResource;
@@ -40,6 +41,9 @@ class ExtenderTest extends TestCase
     public function setUp(): void
     {
         parent::setUp();
+
+        InstanceCountingUrlExpander::$instances = 0;
+        InstanceCountingUrlExpander::$calls = [];
 
         $this->extension('fof-sitemap');
 
@@ -471,7 +475,7 @@ class ExtenderTest extends TestCase
     }
 
     #[Test]
-    public function expand_urls_resolves_an_invokable_class_once_and_replaces_each_url()
+    public function expand_urls_resolves_an_invokable_class_and_replaces_each_url()
     {
         $this->setting('fof-sitemap-test.url_prefixes', 'a,b');
 
@@ -479,8 +483,6 @@ class ExtenderTest extends TestCase
             (new Sitemap())
                 ->expandUrls(PrefixedDiscussionUrlExpander::class)
         );
-
-        $this->assertInstanceOf(PrefixedDiscussionUrlExpander::class, $this->app()->getContainer()->make('fof-sitemaps.urlExpanders')[0]);
 
         $urls = $this->getAllSitemapUrls();
 
@@ -492,6 +494,28 @@ class ExtenderTest extends TestCase
         $alternates = '<xhtml:link rel="alternate" hreflang="a" href="http://localhost/a/d/1-test-discussion"/>'
             .'<xhtml:link rel="alternate" hreflang="b" href="http://localhost/b/d/1-test-discussion"/></url>';
         $this->assertSame(2, substr_count(implode('', $this->getAllSitemapSetBodies()), $alternates));
+    }
+
+    #[Test]
+    public function expand_urls_uses_one_class_instance_per_build()
+    {
+        $this->extend(
+            (new Sitemap())
+                ->expandUrls(InstanceCountingUrlExpander::class)
+        );
+
+        $generator = $this->app()->getContainer()->make(Generator::class);
+
+        $generator->loop();
+        $firstBuildCalls = InstanceCountingUrlExpander::$calls;
+        InstanceCountingUrlExpander::$calls = [];
+        $generator->loop();
+        $secondBuildCalls = InstanceCountingUrlExpander::$calls;
+
+        $this->assertGreaterThan(1, count($firstBuildCalls));
+        $this->assertSame([1], array_values(array_unique($firstBuildCalls)));
+        $this->assertSame(count($firstBuildCalls), count($secondBuildCalls));
+        $this->assertSame([2], array_values(array_unique($secondBuildCalls)));
     }
 
     #[Test]

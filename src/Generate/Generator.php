@@ -130,6 +130,8 @@ class Generator
             $output = new NullOutput();
         }
 
+        $urlExpanders = array_map(fn ($expander) => is_string($expander) && !is_callable($expander) ? resolve($expander) : $expander, $this->urlExpanders);
+
         $set = $this->newUrlSet();
         $remotes = [];
         $i = 0;
@@ -164,7 +166,7 @@ class Generator
             // With risky improvements enabled, we can bump the value up because the number of columns returned is fixed
             $chunkSize = $this->chunkSize();
 
-            $this->each($query, function (mixed $item) use (&$output, &$set, $resource, &$remotes, &$i, &$foundResults) {
+            $this->each($query, function (mixed $item) use (&$output, &$set, $resource, &$remotes, &$i, &$foundResults, $urlExpanders) {
                 $this->renewBuildLease();
                 $foundResults = true;
                 $url = new Url(
@@ -175,7 +177,7 @@ class Generator
                     $resource->alternatives($item)
                 );
 
-                foreach ($this->expandUrl($url, $resource, $item) as $expandedUrl) {
+                foreach ($this->expandUrl($url, $resource, $item, $urlExpanders) as $expandedUrl) {
                     $this->addToSet($expandedUrl, $set, $remotes, $i, $output);
                 }
             }, $chunkSize);
@@ -243,13 +245,15 @@ class Generator
     }
 
     /**
+     * @param callable[] $urlExpanders
+     *
      * @return Url[]
      */
-    protected function expandUrl(Url $url, AbstractResource $resource, mixed $item): array
+    protected function expandUrl(Url $url, AbstractResource $resource, mixed $item, array $urlExpanders): array
     {
         $urls = [$url];
 
-        foreach ($this->urlExpanders as $expander) {
+        foreach ($urlExpanders as $expander) {
             $expanded = [];
 
             foreach ($urls as $current) {
