@@ -183,11 +183,11 @@ The modifier receives the resource's query (an Eloquent `Builder`, or a `Collect
 
 Things to keep in mind:
 - A modifier applies to the resource class you name **and to its subclasses**, including a `replaceResource()` replacement that extends it. It does not apply to a replacement that extends `Resource` directly.
-- Qualify column names (`discussions.id`, not `id`). When **Risky Performance Improvements** is enabled, the Discussion query selects only `id`, `slug`, `created_at` and `last_posted_at`. Adding `where` clauses is fine, but don't rely on other columns being loaded, and avoid joins, which make the unqualified `id` in that select ambiguous.
+- Qualify column names (`discussions.id`, not `id`). When **Risky Performance Improvements** is enabled, the Discussion query selects only `id`, `slug`, `created_at` and `last_posted_at`, and the User query only `id`, `username`, `last_seen_at` and `joined_at`. Adding `where` clauses is fine, but don't rely on other columns being loaded, and avoid joins, which make the unqualified `id` in that select ambiguous.
 
 #### Expanding URLs
 
-`expandUrls()` registers a callable or invokable `::class` that receives the `Url`, the resource and the item. Return `null` to keep the URL, an iterable of `Url` to replace it (see `Url::withLocation()` / `withAlternatives()`), or an empty iterable to remove it. Expanders from all extensions chain in registration order, in runtime and cached mode. With Risky Performance Improvements, a discussion item has only the columns listed above. In runtime mode, expanded URLs count towards the 10,000-item guidance.
+`expandUrls()` registers a callable or invokable `::class` that receives the `Url`, the resource and the item. Return `null` to keep the URL, an iterable of `Url` to replace it (see `Url::withLocation()` / `withAlternatives()`), or an empty iterable to remove it. A generator expander keeps a URL by yielding it: `return null` inside a generator yields nothing and removes the URL. Expanders from all extensions chain in registration order, in runtime and cached mode. With Risky Performance Improvements, discussion and user items have only the columns listed above. In runtime mode, expanded URLs count towards the 10,000-item guidance.
 
 #### Creating Custom Resources
 
