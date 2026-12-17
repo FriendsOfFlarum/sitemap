@@ -125,6 +125,32 @@ class UrlSetTest extends TestCase
     }
 
     #[Test]
+    public function url_with_every_element_writes_alternates_last_and_can_fill_the_set_exactly()
+    {
+        $this->settings->set('fof-sitemap.include_changefreq', true);
+        $this->settings->set('fof-sitemap.include_priority', true);
+
+        $location = 'https://example.com/d/1';
+        $start = '<url><loc>'.$location.'</loc>'
+            .'<lastmod>2023-01-01T00:00:00+00:00</lastmod><changefreq>daily</changefreq><priority>0.5</priority>'
+            .'<xhtml:link rel="alternate" hreflang="en" href="https://example.com/en/d/1"/>'
+            .'<xhtml:link rel="alternate" hreflang="de" href="https://example.com/de/d/1';
+        $end = '"/></url>';
+        $padding = str_repeat('a', self::LIMIT - strlen(self::ENVELOPE) - strlen($start.$end));
+        $url = fn (string $padding) => new Url($location, Carbon::create(2023, 1, 1, 0, 0, 0, 'UTC'), 'daily', 0.5, [
+            new Alternative('en', 'https://example.com/en/d/1'),
+            new Alternative('de', 'https://example.com/de/d/1'.$padding),
+        ]);
+
+        $fitting = $this->limitedSet();
+        $fitting->add($url($padding));
+        $this->assertSame(str_replace('</urlset>', $start.$padding.$end.'</urlset>', self::ENVELOPE), $fitting->toXml());
+
+        $this->expectException(SetSizeLimitReachedException::class);
+        $this->limitedSet()->add($url($padding.'a'));
+    }
+
+    #[Test]
     public function non_ascii_locations_and_hrefs_count_as_their_utf8_bytes()
     {
         $location = 'https://example.com/d/1-über-日本語';

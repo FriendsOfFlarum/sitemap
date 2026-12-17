@@ -143,17 +143,6 @@ class UrlSet
 
         $writer->writeElement('loc', $url->location);
 
-        // Alternative language links
-        if ($url->alternatives) {
-            foreach ($url->alternatives as $alt) {
-                $writer->startElement('xhtml:link');
-                $writer->writeAttribute('rel', 'alternate');
-                $writer->writeAttribute('hreflang', $alt->hreflang);
-                $writer->writeAttribute('href', $alt->href);
-                $writer->endElement(); // xhtml:link
-            }
-        }
-
         // Last modification date
         if ($url->lastModified) {
             $writer->writeElement('lastmod', $url->lastModified->toW3cString());
@@ -167,6 +156,17 @@ class UrlSet
         // Priority (optional based on settings)
         if ($url->priority && $includePriority) {
             $writer->writeElement('priority', (string) $url->priority);
+        }
+
+        // Alternative language links: the sitemap schema only allows foreign elements after <priority>
+        if ($url->alternatives) {
+            foreach ($url->alternatives as $alt) {
+                $writer->startElement('xhtml:link');
+                $writer->writeAttribute('rel', 'alternate');
+                $writer->writeAttribute('hreflang', $alt->hreflang);
+                $writer->writeAttribute('href', $alt->href);
+                $writer->endElement(); // xhtml:link
+            }
         }
 
         $writer->endElement(); // url

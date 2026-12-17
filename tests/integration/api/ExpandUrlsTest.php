@@ -146,6 +146,8 @@ class ExpandUrlsTest extends TestCase
         ], $this->discussionLocations($bodies));
 
         foreach ($bodies as $body) {
+            $this->assertValidSitemapXml($body);
+
             $dom = new \DOMDocument();
             $dom->loadXML($body);
             $this->assertEquals('http://www.w3.org/1999/xhtml', $dom->documentElement->lookupNamespaceURI('xhtml'));

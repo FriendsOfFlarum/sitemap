@@ -110,21 +110,30 @@ trait XmlSitemapTestTrait
 
     private function assertValidSitemapXml(string $xml): void
     {
-        // Check if XML is well-formed
-        $dom = new \DOMDocument();
-        $result = $dom->loadXML($xml);
-        $this->assertTrue($result, 'XML should be well-formed');
+        $errors = $this->sitemapSchemaErrors($xml);
 
-        // Validate against official sitemap schema
-        $schemaPath = __DIR__.'/../fixtures/sitemap.xsd';
-        libxml_use_internal_errors(true);
-        $isValid = $dom->schemaValidate($schemaPath);
-        if (!$isValid) {
-            $errors = libxml_get_errors();
-            $errorMessages = array_map(fn ($error) => trim($error->message), $errors);
-            $this->fail('XML does not validate against sitemap schema: '.implode(', ', $errorMessages));
-        }
-        $this->assertTrue($isValid, 'XML should validate against sitemap schema');
+        $this->assertSame([], $errors, 'XML does not validate against sitemap schema: '.implode(', ', $errors));
+    }
+
+    /**
+     * Validate against the official sitemap schema, with xhtml:link alternates allowed after <priority>.
+     *
+     * @return string[] the validation error messages
+     */
+    private function sitemapSchemaErrors(string $xml): array
+    {
+        $dom = new \DOMDocument();
+        $this->assertTrue($dom->loadXML($xml), 'XML should be well-formed');
+
+        $useInternalErrors = libxml_use_internal_errors(true);
         libxml_clear_errors();
+
+        $dom->schemaValidate(__DIR__.'/../fixtures/sitemap-xhtml.xsd');
+        $errors = array_map(fn (\LibXMLError $error) => trim($error->message), libxml_get_errors());
+
+        libxml_clear_errors();
+        libxml_use_internal_errors($useInternalErrors);
+
+        return $errors;
     }
 }
