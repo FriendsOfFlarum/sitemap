@@ -69,6 +69,7 @@ The extension ensures full search engine compliance:
 - **Unified URLs**: Consistent structure (`/sitemap.xml`, `/sitemap-1.xml`) regardless of storage
 - **Automatic Proxying**: External storage content proxied through your domain
 - **Google Search Console Compatible**: Works seamlessly with all major search engines
+- **Size Limits**: Each sitemap file holds at most 50,000 URLs and 50 MB uncompressed; a new file starts before either limit is crossed
 
 ### Scheduling
 
@@ -151,6 +152,7 @@ return [
 - **`removeResource(string $resourceClass)`**: Remove an existing resource from the sitemap
 - **`replaceResource(string $oldResourceClass, string $newResourceClass)`**: Replace an existing resource
 - **`modifyResourceQuery(string $resourceClass, callable|string $modifier)`**: Filter or adjust the query of an existing resource (see below)
+- **`expandUrls(callable|string $expander)`**: Replace each URL with several, for example one per language with hreflang alternates (see below)
 - **`addStaticUrl(string $routeName)`**: Add a static URL by route name
 - **`forceCached()`**: Force cached mode for managed hosting environments
 
@@ -182,6 +184,49 @@ The modifier receives the resource's query (an Eloquent `Builder`, or a `Collect
 Things to keep in mind:
 - A modifier applies to the resource class you name **and to its subclasses**, including a `replaceResource()` replacement that extends it. It does not apply to a replacement that extends `Resource` directly.
 - Qualify column names (`discussions.id`, not `id`). When **Risky Performance Improvements** is enabled, the Discussion query selects only `id`, `slug`, `created_at` and `last_posted_at`. Adding `where` clauses is fine, but don't rely on other columns being loaded, and avoid joins, which make the unqualified `id` in that select ambiguous.
+
+#### Expanding URLs (localized URLs / alternates)
+
+To list several URLs for one item, for example one per language with `hreflang` alternates, register an expander with `expandUrls()`:
+
+```php
+use Flarum\Discussion\Discussion;
+use FoF\Sitemap\Extend;
+use FoF\Sitemap\Resources\Resource;
+use FoF\Sitemap\Sitemap\Alternative;
+use FoF\Sitemap\Sitemap\Url;
+
+return [
+    (new Extend\Sitemap())
+        ->expandUrls(function (Url $url, Resource $resource, mixed $item): ?array {
+            if (!$item instanceof Discussion) {
+                return null;
+            }
+
+            $locations = [];
+            foreach (['en', 'de', 'fr'] as $locale) {
+                $locations[$locale] = str_replace('/d/', "/$locale/d/", $url->location);
+            }
+
+            $alternatives = [];
+            foreach ($locations as $locale => $location) {
+                $alternatives[] = new Alternative($locale, $location);
+            }
+
+            return array_map(
+                fn (string $location) => $url->withLocation($location)->withAlternatives($alternatives),
+                array_values($locations)
+            );
+        }),
+];
+```
+
+The expander receives the `Url` built for an item, the resource instance and the item itself (a model, or a `Collection` item such as a route name for `StaticUrls`). It can be a callable or the `::class` of an invokable class, resolved from the container.
+
+- Returning `null` keeps the URL unchanged.
+- Returning an iterable of `Url` replaces the URL with those URLs; an empty iterable removes it from the sitemap.
+- Expanders apply to the URLs of all resources. Expanders from all extensions stack and run in registration order, each receiving the URLs returned by the previous one.
+- Expanders apply in runtime and cached mode alike.
 
 #### Creating Custom Resources
 
