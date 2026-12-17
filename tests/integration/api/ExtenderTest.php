@@ -523,7 +523,9 @@ class ExtenderTest extends TestCase
     {
         $appendSuffixes = fn (string ...$suffixes) => function (Url $url, Resource $resource, mixed $item) use ($suffixes) {
             if (!$item instanceof Discussion) {
-                return null;
+                yield $url;
+
+                return;
             }
 
             foreach ($suffixes as $suffix) {
@@ -536,12 +538,15 @@ class ExtenderTest extends TestCase
             (new Sitemap())->expandUrls($appendSuffixes('/b1', '/b2'))
         );
 
+        $urls = $this->getAllSitemapUrls();
+
         $this->assertEquals([
             'http://localhost/d/1-test-discussion/a1/b1',
             'http://localhost/d/1-test-discussion/a1/b2',
             'http://localhost/d/1-test-discussion/a2/b1',
             'http://localhost/d/1-test-discussion/a2/b2',
-        ], array_values(array_filter($this->getAllSitemapUrls(), fn (string $url) => str_contains($url, '/d/1-'))));
+        ], array_values(array_filter($urls, fn (string $url) => str_contains($url, '/d/1-'))));
+        $this->assertContains('http://localhost/', $urls);
     }
 
     public static function invalidExpanderResults(): array
