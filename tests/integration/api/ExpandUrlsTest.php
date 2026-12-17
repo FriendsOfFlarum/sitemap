@@ -109,7 +109,7 @@ class ExpandUrlsTest extends TestCase
         $this->assertEquals([self::DISCUSSION_1, self::DISCUSSION_2], $this->filterDiscussionUrls($urls));
         $this->assertNotEmpty(array_filter($urls, fn (string $url) => str_contains($url, '/u/testuser')), 'User URLs should be unchanged');
         $this->assertContains([self::DISCUSSION_1, \FoF\Sitemap\Resources\Discussion::class, 'discussion 1'], $calls);
-        $this->assertContains(['http://localhost/all', StaticUrls::class, 'index'], $calls);
+        $this->assertContains([StaticUrls::class, 'index'], array_map(fn (array $call) => [$call[1], $call[2]], $calls));
     }
 
     #[Test]

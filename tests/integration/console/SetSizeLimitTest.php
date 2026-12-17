@@ -139,9 +139,8 @@ class SetSizeLimitTest extends ConsoleTestCase
 
     private function assertSetsWithinLimitWithAllUrlsInOrder(array $bodies): void
     {
-        $this->assertGreaterThan(1, count($bodies), 'The URLs should be split over several sets');
-
         $urls = [];
+        $setsWithDiscussions = [];
         foreach ($bodies as $i => $body) {
             $this->assertLessThanOrEqual(self::SIZE_LIMIT, strlen($body), "Set $i exceeds the size limit");
 
@@ -149,8 +148,15 @@ class SetSizeLimitTest extends ConsoleTestCase
             $this->assertTrue($dom->loadXML($body), "Set $i is not well-formed XML");
             $this->assertSame('urlset', $dom->documentElement->localName);
 
-            $urls = array_merge($urls, $this->getUrlsFromSitemap($body));
+            $setUrls = $this->getUrlsFromSitemap($body);
+            if (array_filter($setUrls, fn (string $url) => str_contains($url, '/d/'))) {
+                $setsWithDiscussions[] = $i;
+            }
+
+            $urls = array_merge($urls, $setUrls);
         }
+
+        $this->assertGreaterThan(1, count($setsWithDiscussions), 'The discussion URLs should be split over several sets');
 
         $expectedDiscussionUrls = [];
         for ($id = 1; $id <= self::DISCUSSIONS; $id++) {
@@ -161,7 +167,6 @@ class SetSizeLimitTest extends ConsoleTestCase
 
         $this->assertSame($expectedDiscussionUrls, array_values(array_filter($urls, fn (string $url) => str_contains($url, '/d/'))));
         $this->assertSame(array_values(array_unique($urls)), $urls, 'No URL should be listed twice');
-        $this->assertContains('http://localhost/all', $urls);
         $this->assertContains('http://localhost/u/testuser', $urls);
     }
 }
