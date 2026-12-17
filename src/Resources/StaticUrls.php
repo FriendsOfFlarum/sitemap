@@ -41,7 +41,14 @@ class StaticUrls extends Resource
             static::addRoute('tags');
         }
 
-        return collect(static::$routes);
+        // `default` is the homepage at `/`; the page shown there isn't listed again at its own path.
+        $routes = resolve('flarum.forum.routes')->getRoutes();
+        $homepagePaths = ['/', static::$settings->get('default_route')];
+
+        return collect(['default', ...static::$routes])
+            ->reject(fn (string $route) => $route !== 'default' && in_array($routes[$route]['path'] ?? null, $homepagePaths, true))
+            ->unique()
+            ->values();
     }
 
     public function url($routeName): string
@@ -61,7 +68,10 @@ class StaticUrls extends Resource
 
     public function lastModifiedAt($routeName): ?Carbon
     {
-        if ($routeName !== 'index' || static::$settings->get('default_route') !== '/all') {
+        $listsAllDiscussions = $routeName === 'index'
+            || ($routeName === 'default' && static::$settings->get('default_route') === '/all');
+
+        if (!$listsAllDiscussions) {
             return null;
         }
 

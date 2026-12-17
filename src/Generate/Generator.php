@@ -86,8 +86,8 @@ class Generator
     protected function generateUnlocked(?OutputInterface $output = null): ?string
     {
         $logger = resolve(\Psr\Log\LoggerInterface::class);
-        $logger->info('[FoF Sitemap] Generator.generate() started, deploy class: '.get_class($this->deploy));
-        $logger->info('[FoF Sitemap] Generator resources count: '.count($this->resources));
+        $logger->debug('[FoF Sitemap] Generator.generate() started, deploy class: '.get_class($this->deploy));
+        $logger->debug('[FoF Sitemap] Generator resources count: '.count($this->resources));
 
         if (!$output) {
             $output = new NullOutput();

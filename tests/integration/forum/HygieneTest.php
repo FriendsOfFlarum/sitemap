@@ -14,6 +14,7 @@ namespace FoF\Sitemap\Tests\integration\forum;
 
 use Flarum\Testing\integration\TestCase;
 use FoF\Sitemap\Sitemap\UrlSet;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
 class HygieneTest extends TestCase
@@ -48,7 +49,7 @@ class HygieneTest extends TestCase
         \Flarum\Discussion\Discussion::whereVisibleTo(new \Flarum\User\Guest())->first();
         $db->enableQueryLog();
         $resource = new \FoF\Sitemap\Resources\StaticUrls();
-        $this->assertSame('2026-02-01', $resource->lastModifiedAt('index')?->toDateString());
+        $this->assertSame('2026-02-01', $resource->lastModifiedAt('default')?->toDateString());
         $this->assertCount(1, $db->getQueryLog());
     }
 
@@ -59,9 +60,9 @@ class HygieneTest extends TestCase
         $this->setting('default_route', '/all');
         $container = $this->app()->getContainer();
         $resource = new \FoF\Sitemap\Resources\StaticUrls();
-        $this->assertNull($resource->lastModifiedAt('index'));
+        $this->assertNull($resource->lastModifiedAt('default'));
         $container->make(\Flarum\Settings\SettingsRepositoryInterface::class)->set('default_route', '/pages/home');
-        $this->assertNull($resource->lastModifiedAt('index'));
+        $this->assertNull($resource->lastModifiedAt('default'));
         $this->assertNull($resource->lastModifiedAt('tags'));
         $this->assertNull($resource->lastModifiedAt('third-party.route'));
     }
@@ -113,7 +114,7 @@ class HygieneTest extends TestCase
         ]]);
         $this->app();
         $resource = new \FoF\Sitemap\Resources\StaticUrls();
-        $this->assertSame('2026-02-01', $resource->lastModifiedAt('index')?->toDateString());
+        $this->assertSame('2026-02-01', $resource->lastModifiedAt('default')?->toDateString());
     }
 
     #[Test]
@@ -127,5 +128,29 @@ class HygieneTest extends TestCase
         $this->assertStringNotContainsString('<changefreq>', $set->toXml());
         $this->assertNull((new \FoF\Sitemap\Resources\User())->lastModifiedAt(null));
         $this->assertNull((new \FoF\Sitemap\Resources\StaticUrls())->lastModifiedAt('tags'));
+    }
+
+    public static function defaultRoutes(): array
+    {
+        return [
+            'discussion list' => ['/all', ['http://localhost/', 'http://localhost/tags']],
+            'tags'            => ['/tags', ['http://localhost/', 'http://localhost/all']],
+            'something else'  => ['/pages/home', ['http://localhost/', 'http://localhost/all', 'http://localhost/tags']],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('defaultRoutes')]
+    public function static_urls_list_the_homepage_once(string $defaultRoute, array $expected): void
+    {
+        $this->extension('fof-sitemap');
+        $this->extension('flarum-tags');
+        $this->setting('default_route', $defaultRoute);
+        $this->extend((new \FoF\Sitemap\Extend\Sitemap())->addStaticUrl('default'));
+        $this->app();
+
+        $resource = new \FoF\Sitemap\Resources\StaticUrls();
+
+        $this->assertSame($expected, $resource->query()->map(fn (string $route) => $resource->url($route))->values()->all());
     }
 }
