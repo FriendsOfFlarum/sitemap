@@ -26,6 +26,7 @@ class Sitemap implements ExtenderInterface
     private array $resourcesToRemove = [];
     private array $resourcesToReplace = [];
     private array $queryModifiers = [];
+    private array $urlExpanders = [];
     private array $staticUrls = [];
     private bool $forceCached = false;
 
@@ -99,6 +100,28 @@ class Sitemap implements ExtenderInterface
     }
 
     /**
+     * Expand or replace each URL of the sitemap, for example to list one URL per language with hreflang alternates.
+     * Applies to the URLs of all resources. Expanders from all extensions stack and run in registration order:
+     * each URL returned by one expander is passed to the next.
+     *
+     * The expander receives the FoF\Sitemap\Sitemap\Url built for an item, the resource instance and the item
+     * itself (a model, or a Collection item such as a route name for StaticUrls). Returning null keeps the URL
+     * unchanged; returning an iterable of FoF\Sitemap\Sitemap\Url replaces the URL with those URLs, so an empty
+     * iterable removes it from the sitemap.
+     * The expander can be a callable or the ::class of an invokable class, which is resolved from the container.
+     *
+     * @param callable|class-string $expander
+     *
+     * @return self
+     */
+    public function expandUrls(callable|string $expander): self
+    {
+        $this->urlExpanders[] = $expander;
+
+        return $this;
+    }
+
+    /**
      * Add a static URL to the sitemap. Specify the route name.
      *
      * @param string $routeName
@@ -162,6 +185,16 @@ class Sitemap implements ExtenderInterface
                 }
 
                 return $modifiers;
+            });
+        }
+
+        if (!empty($this->urlExpanders)) {
+            $container->extend('fof-sitemaps.urlExpanders', function (array $expanders) use ($container) {
+                foreach ($this->urlExpanders as $expander) {
+                    $expanders[] = ContainerUtil::wrapCallback($expander, $container);
+                }
+
+                return $expanders;
             });
         }
 

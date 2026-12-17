@@ -57,22 +57,35 @@ trait XmlSitemapTestTrait
      */
     private function getAllSitemapUrls(): array
     {
-        $indexResponse = $this->send($this->request('GET', '/sitemap.xml'));
-        $this->assertEquals(200, $indexResponse->getStatusCode());
-
         $urls = [];
 
-        foreach ($this->getSitemapUrls($indexResponse->getBody()->getContents()) as $sitemapUrl) {
-            $sitemapResponse = $this->send($this->request('GET', parse_url($sitemapUrl, PHP_URL_PATH)));
-            $this->assertEquals(200, $sitemapResponse->getStatusCode());
-
-            $sitemapBody = $sitemapResponse->getBody()->getContents();
+        foreach ($this->getAllSitemapSetBodies() as $sitemapBody) {
             $this->assertValidSitemapXml($sitemapBody);
 
             $urls = array_merge($urls, $this->getUrlsFromSitemap($sitemapBody));
         }
 
         return $urls;
+    }
+
+    /**
+     * Fetch the sitemap index and every set it lists, and return the raw XML of each set.
+     */
+    private function getAllSitemapSetBodies(): array
+    {
+        $indexResponse = $this->send($this->request('GET', '/sitemap.xml'));
+        $this->assertEquals(200, $indexResponse->getStatusCode());
+
+        $bodies = [];
+
+        foreach ($this->getSitemapUrls($indexResponse->getBody()->getContents()) as $sitemapUrl) {
+            $sitemapResponse = $this->send($this->request('GET', parse_url($sitemapUrl, PHP_URL_PATH)));
+            $this->assertEquals(200, $sitemapResponse->getStatusCode());
+
+            $bodies[] = $sitemapResponse->getBody()->getContents();
+        }
+
+        return $bodies;
     }
 
     private function assertValidSitemapIndexXml(string $xml): void

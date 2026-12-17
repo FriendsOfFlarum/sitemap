@@ -24,4 +24,23 @@ class Url
         public ?array $alternatives = null
     ) {
     }
+
+    public function withLocation(string $location): static
+    {
+        $url = clone $this;
+        $url->location = $location;
+
+        return $url;
+    }
+
+    /**
+     * @param Alternative[]|null $alternatives
+     */
+    public function withAlternatives(?array $alternatives): static
+    {
+        $url = clone $this;
+        $url->alternatives = $alternatives;
+
+        return $url;
+    }
 }

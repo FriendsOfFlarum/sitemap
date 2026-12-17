@@ -18,6 +18,7 @@ use Flarum\Post\Post;
 use Flarum\Testing\integration\ConsoleTestCase;
 use Flarum\User\User;
 use FoF\Sitemap\Extend\Sitemap;
+use FoF\Sitemap\Tests\integration\LocalizedDiscussionUrlExpander;
 use FoF\Sitemap\Tests\integration\XmlSitemapTestTrait;
 use Illuminate\Database\Eloquent\Builder;
 use PHPUnit\Framework\Attributes\Test;
@@ -333,6 +334,35 @@ class CachedModeTest extends ConsoleTestCase
         $urls = $this->getAllSitemapUrls();
 
         $this->assertEmpty(array_filter($urls, fn (string $url) => preg_match('/\/d\/\d+/', $url)), 'Cached sitemap should not include the filtered discussion');
+        $this->assertNotEmpty(array_filter($urls, fn (string $url) => preg_match('/\/u\/\w+/', $url)), 'Cached sitemap should still include user URLs');
+    }
+
+    #[Test]
+    public function cached_mode_applies_url_expanders()
+    {
+        $this->setting('fof-sitemap.mode', 'multi-file');
+        $this->setting('fof-sitemap-test.locales', 'en,de');
+
+        $this->extend(
+            (new Sitemap())
+                ->expandUrls(LocalizedDiscussionUrlExpander::class)
+        );
+
+        $output = $this->runCommand([
+            'command' => 'fof:sitemap:build',
+        ]);
+
+        $this->assertStringContainsString('Completed', $output);
+
+        $urls = [];
+        foreach ($this->getAllSitemapSetBodies() as $body) {
+            $urls = array_merge($urls, $this->getUrlsFromSitemap($body));
+        }
+        $discussionUrls = array_values(array_filter($urls, fn (string $url) => str_contains($url, '/d/')));
+
+        $this->assertCount(2, $discussionUrls);
+        $this->assertMatchesRegularExpression('#^http://localhost/en/d/1-#', $discussionUrls[0]);
+        $this->assertMatchesRegularExpression('#^http://localhost/de/d/1-#', $discussionUrls[1]);
         $this->assertNotEmpty(array_filter($urls, fn (string $url) => preg_match('/\/u\/\w+/', $url)), 'Cached sitemap should still include user URLs');
     }
 }
