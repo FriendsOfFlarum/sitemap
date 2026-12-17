@@ -24,9 +24,10 @@ use FoF\Sitemap\Extend\Sitemap;
 use FoF\Sitemap\Generate\Generator;
 use FoF\Sitemap\Sitemap\Url;
 use FoF\Sitemap\Sitemap\UrlSet;
-use FoF\Sitemap\Tests\integration\LocalizedDiscussionUrlExpander;
+use FoF\Sitemap\Tests\integration\PrefixedDiscussionUrlExpander;
 use FoF\Sitemap\Tests\integration\XmlSitemapTestTrait;
 use Illuminate\Contracts\Container\Container;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
 class SetSizeLimitTest extends ConsoleTestCase
@@ -37,13 +38,13 @@ class SetSizeLimitTest extends ConsoleTestCase
 
     private const DISCUSSIONS = 6;
 
-    private static bool $oversizeFirstDiscussion = false;
+    private static ?int $oversizeDiscussion = null;
 
     public function setUp(): void
     {
         parent::setUp();
 
-        self::$oversizeFirstDiscussion = false;
+        self::$oversizeDiscussion = null;
 
         $this->extension('fof-sitemap');
 
@@ -63,10 +64,10 @@ class SetSizeLimitTest extends ConsoleTestCase
             ],
         ]);
 
-        $this->setting('fof-sitemap-test.locales', 'en,de,fr');
+        $this->setting('fof-sitemap-test.url_prefixes', 'a,b,c');
         $this->extend(
             (new Sitemap())
-                ->expandUrls(LocalizedDiscussionUrlExpander::class)
+                ->expandUrls(PrefixedDiscussionUrlExpander::class)
         );
     }
 
@@ -91,20 +92,25 @@ class SetSizeLimitTest extends ConsoleTestCase
         $this->assertSetsWithinLimitWithAllUrlsInOrder($this->getAllSitemapSetBodies());
     }
 
+    public static function oversizeDiscussions(): array
+    {
+        return [
+            'first item of a fresh set' => [1],
+            'after stored URLs'         => [2],
+        ];
+    }
+
     #[Test]
-    public function url_that_alone_exceeds_the_size_limit_fails_the_build_without_overwriting_stored_sets()
+    #[DataProvider('oversizeDiscussions')]
+    public function url_that_alone_exceeds_the_size_limit_fails_the_build_without_storing_an_empty_set(int $discussionId)
     {
         $this->setting('fof-sitemap.mode', 'multi-file');
         $this->extend(
             (new Sitemap())
                 ->expandUrls(function (Url $url, $resource, mixed $item) {
-                    if (!self::$oversizeFirstDiscussion) {
-                        return null;
-                    }
-
-                    return $item instanceof Discussion && $item->id === 1
+                    return $item instanceof Discussion && $item->id === self::$oversizeDiscussion
                         ? [$url->withLocation($url->location.'/'.str_repeat('a', self::SIZE_LIMIT))]
-                        : [];
+                        : null;
                 })
         );
         $this->useSizeLimitedSets();
@@ -112,7 +118,7 @@ class SetSizeLimitTest extends ConsoleTestCase
         $this->runCommand(['command' => 'fof:sitemap:build']);
         $storedBodies = $this->getAllSitemapSetBodies();
 
-        self::$oversizeFirstDiscussion = true;
+        self::$oversizeDiscussion = $discussionId;
 
         try {
             $this->app()->getContainer()->make(Generator::class)->generate();
@@ -157,8 +163,8 @@ class SetSizeLimitTest extends ConsoleTestCase
 
         $expectedDiscussionUrls = [];
         for ($id = 1; $id <= self::DISCUSSIONS; $id++) {
-            foreach (['en', 'de', 'fr'] as $locale) {
-                $expectedDiscussionUrls[] = "http://localhost/$locale/d/$id-discussion-$id";
+            foreach (['a', 'b', 'c'] as $prefix) {
+                $expectedDiscussionUrls[] = "http://localhost/$prefix/d/$id-discussion-$id";
             }
         }
 
