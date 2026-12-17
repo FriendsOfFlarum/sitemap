@@ -20,6 +20,7 @@ use FoF\Sitemap\Deploy\Memory;
 use FoF\Sitemap\Deploy\PrunesSets;
 use FoF\Sitemap\Deploy\StoredSet;
 use FoF\Sitemap\Exceptions\SetLimitReachedException;
+use FoF\Sitemap\Exceptions\SetSizeLimitReachedException;
 use FoF\Sitemap\Resources\Resource as AbstractResource;
 use FoF\Sitemap\Sitemap\Sitemap;
 use FoF\Sitemap\Sitemap\Url;
@@ -130,7 +131,7 @@ class Generator
             $output = new NullOutput();
         }
 
-        $set = new UrlSet();
+        $set = $this->newUrlSet();
         $remotes = [];
         $i = 0;
 
@@ -197,7 +198,7 @@ class Generator
 
                 $i++;
 
-                $set = new UrlSet();
+                $set = $this->newUrlSet();
             }
         }
 
@@ -213,7 +214,7 @@ class Generator
     {
         try {
             $set->add($url);
-        } catch (SetLimitReachedException) {
+        } catch (SetLimitReachedException|SetSizeLimitReachedException) {
             $remotes[$i] = $this->storeSet($i, $set);
 
             $memoryMB = round(memory_get_usage(true) / 1024 / 1024, 2);
@@ -229,9 +230,14 @@ class Generator
 
             $i++;
 
-            $set = new UrlSet();
+            $set = $this->newUrlSet();
             $set->add($url);
         }
+    }
+
+    protected function newUrlSet(): UrlSet
+    {
+        return new UrlSet();
     }
 
     /**
