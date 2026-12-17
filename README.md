@@ -227,6 +227,8 @@ The expander receives the `Url` built for an item, the resource instance and the
 - Returning an iterable of `Url` replaces the URL with those URLs; an empty iterable removes it from the sitemap.
 - Expanders apply to the URLs of all resources. Expanders from all extensions stack and run in registration order, each receiving the URLs returned by the previous one.
 - Expanders apply in runtime and cached mode alike.
+- When **Risky Performance Improvements** is enabled, a Discussion item only has `id`, `slug`, `created_at` and `last_posted_at` loaded, and a User item only `id`, `username`, `last_seen_at` and `joined_at`. Don't rely on their other attributes or relations in an expander.
+- In runtime mode every sitemap request regenerates all expanded URLs. Count the expanded URLs, not the items, against the runtime mode guidance above, and switch to cached mode when they exceed it.
 
 #### Creating Custom Resources
 
