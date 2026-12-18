@@ -13,9 +13,9 @@
 namespace FoF\Sitemap\Console;
 
 use Flarum\Settings\SettingsRepositoryInterface;
-use Illuminate\Console\Scheduling\Event;
 use FoF\Sitemap\Deploy\DeployInterface;
 use FoF\Sitemap\Deploy\Memory;
+use Illuminate\Console\Scheduling\Event;
 
 class BuildSitemapSchedule
 {
