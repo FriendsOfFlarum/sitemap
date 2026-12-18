@@ -102,9 +102,8 @@ class SitemapTagsTest extends TestCase
         $this->assertContains('general', $foundTagUrls, 'Should include general tag (8 discussions)');
         $this->assertContains('support', $foundTagUrls, 'Should include support tag (6 discussions)');
 
-        // Child tags are not included by default (bugs and features are child tags of support)
-        // $this->assertContains('bugs', $foundTagUrls, 'Should include bugs tag (5 discussions)');
-        // $this->assertContains('features', $foundTagUrls, 'Should include features tag (5 discussions)');
+        $this->assertContains('bugs', $foundTagUrls, 'Should include bugs tag (5 discussions)');
+        $this->assertContains('features', $foundTagUrls, 'Should include features tag (5 discussions)');
 
         // Should not include restricted tags for guests (even though it has 7 discussions)
         $this->assertNotContains('restricted', $foundTagUrls, 'Should not include restricted tag for guest');
@@ -114,6 +113,28 @@ class SitemapTagsTest extends TestCase
 
         // Should still include discussions
         $this->assertTrue($foundDiscussionUrl, 'Should still include discussion URLs');
+    }
+
+    #[Test]
+    public function a_tag_with_exactly_the_minimum_number_of_discussions_is_listed()
+    {
+        $this->setting('fof-sitemap.model.tags.discussion.minimum_item_threshold', 6);
+
+        $tags = [];
+
+        foreach ($this->getSitemapUrls($this->send($this->request('GET', '/sitemap.xml'))->getBody()->getContents()) as $sitemapUrl) {
+            $response = $this->send($this->request('GET', parse_url($sitemapUrl, PHP_URL_PATH)));
+
+            foreach ($this->getUrlsFromSitemap($response->getBody()->getContents()) as $url) {
+                if (preg_match('/\/t\/(\w+)/', $url, $matches)) {
+                    $tags[] = $matches[1];
+                }
+            }
+        }
+
+        $this->assertContains('support', $tags, 'support has 6 discussions');
+        $this->assertNotContains('bugs', $tags, 'bugs has 5 discussions');
+        $this->assertNotContains('empty', $tags);
     }
 
     #[Test]
@@ -153,9 +174,8 @@ class SitemapTagsTest extends TestCase
         $this->assertContains('general', $foundTagUrls, 'Should include general tag with 8 discussions');
         $this->assertContains('support', $foundTagUrls, 'Should include support tag with 6 discussions');
 
-        // Child tags might not be included by default
-        // $this->assertContains('bugs', $foundTagUrls, 'Should include bugs tag with 5 discussions');
-        // $this->assertContains('features', $foundTagUrls, 'Should include features tag with 5 discussions');
+        $this->assertContains('bugs', $foundTagUrls, 'Should include bugs tag with 5 discussions');
+        $this->assertContains('features', $foundTagUrls, 'Should include features tag with 5 discussions');
     }
 
     // /**

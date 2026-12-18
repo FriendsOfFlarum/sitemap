@@ -23,7 +23,7 @@ class Tag extends Resource
     public function query(): Builder
     {
         return Model::whereVisibleTo(new Guest())
-            ->where('discussion_count', '>', static::$settings->get('fof-sitemap.model.tags.discussion.minimum_item_threshold'));
+            ->where('discussion_count', '>=', self::minimum(static::$settings->get('fof-sitemap.model.tags.discussion.minimum_item_threshold')));
     }
 
     public function url($model): string
@@ -51,5 +51,13 @@ class Tag extends Resource
     public function enabled(): bool
     {
         return static::$extensionManager->isEnabled('flarum-tags') && !static::$settings->get('fof-sitemap.excludeTags');
+    }
+
+    /**
+     * A minimum emptied on the settings page falls back to the default rather than listing everything.
+     */
+    private static function minimum(mixed $value): int
+    {
+        return is_numeric($value) ? max(0, (int) $value) : 5;
     }
 }
