@@ -1,26 +1,27 @@
 fof-sitemap:
     admin:
         settings:
-            exclude_users: Exclude all user profiles from sitemap
-            exclude_users_help: By default any user visible to guests will be indexed
-            exclude_tags: Exclude all tag pages from sitemap
-            exclude_tags_help: By default any tag visible to guests will be indexed
-            build_button: Rebuild Sitemaps Now
-            build_button_help: Triggers an immediate rebuild of all sitemap files. The job will be dispatched to the queue if it's configured, else will run immediately.
+            listed:
+                heading: What's listed
+                exclude_users: Leave user profiles out
+                exclude_users_help: Profiles are left out of the sitemap, and robots.txt asks search engines not to crawl them.
+                user_minimum: Minimum comments for a profile to be listed
+                user_minimum_help: Profiles with fewer comments are left out, so search engines don't report near-empty pages as soft 404s.
+                exclude_tags: Leave tag pages out
+                exclude_tags_help: Tag pages and the tags list are left out of the sitemap, and robots.txt asks search engines not to crawl them.
+                tag_minimum: Minimum discussions for a tag to be listed
+                tag_minimum_help: Tags with fewer discussions are left out, so search engines don't report near-empty pages as soft 404s.
+            build:
+                heading: How it's built
+                mode_label: Operation mode
+                mode_help: "Runtime builds the sitemap on every request, for forums with fewer than 10,000 discussions, users, tags and pages in total. Multi-file builds compressed files in the public folder on a schedule, for larger forums: it needs <a>Flarum's scheduler</a> to be set up."
+                frequency_label: Rebuild the sitemap
+                last_build_time: Last built
+                button: Rebuild now
+                button_help: Rebuilds every sitemap file. The job is queued if a queue is set up, otherwise it runs straight away.
             build_success: Sitemap rebuild has been queued successfully. Check your logs to monitor progress.
             build_error: Failed to queue sitemap rebuild. Please check your logs and queue configuration.
-            last_build_time: Last Build Time
-            mode_label: Operation mode
-            mode_help: Selecting the correct mode for your size of forum is vitally important.
-            mode_help_runtime_label: Runtime Mode
-            mode_help_runtime: For small forums, most likely on shared hosting environments, with discussions, users, tags and pages summed up being less than 10.000 items. The sitemap is generated on the fly at each request.
-            mode_help_schedule: The following modes add their tasks to the Flarum schedule.
-            mode_help_schedule_setup: Without the Flarum scheduler correctly setup, the following modes will not run. Refer here <a>for more information</a>.
-            mode_help_large: 50.000 is the technical limit for sitemap files. If you have more entries to store, use the following option!
-            mode_help_multi_label: Multi-file Mode
-            mode_help_multi: Best for larger forums, starting at 10.000 items. Mult part, compressed sitemap files will be generated and stored in the /public folder
             advanced_options_label: Advanced options
-            frequency_label: How often should the scheduler re-build the cached sitemap?
             risky_performance_improvements: Enable risky performance improvements
             risky_performance_improvements_help: These improvements make the CRON job run faster on million-rows datasets but might break compatibility with some extensions.
             include_priority: Include priority values in sitemap
@@ -34,14 +35,3 @@ fof-sitemap:
                 hourly: Hourly
                 twice_daily: Twice daily
                 daily: Daily
-            soft_404:
-                heading: Soft 404 prevention
-                help: When a model has no or little relevant content, Google and other crawlers may flag these as "soft 404" pages. To eliminate this, set a minimum number of items required for each qualifying item here.
-                user:
-                    comments:
-                        minimum_item_threshold_label: "User: Minimum number of comments/posts"
-                        minimum_item_threshold_help: The minimum number of comments/posts a user must have for their profile to be included in the sitemap.
-                tags:
-                    discussion:
-                        minimum_item_threshold_label: "Tag: Minimum number of discussions"
-                        minimum_item_threshold_help: The minimum number of discussions a tag must have for it to be included in the sitemap.

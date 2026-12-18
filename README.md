@@ -116,8 +116,8 @@ Sitemap: https://yourforum.com/sitemap.xml
 
 The robots.txt generation automatically respects your sitemap configuration:
 
-- When **"Exclude users from sitemap"** is enabled, user profile pages (`/u/`) are disallowed
-- When **"Exclude tags from sitemap"** is enabled, tag pages (`/t/`, `/tags`) are disallowed
+- When **"Leave user profiles out"** is enabled, user profile pages (`/u/`) are disallowed
+- When **"Leave tag pages out"** is enabled, tag pages (`/t/`, `/tags`) are disallowed
 - The sitemap URL is automatically included based on your forum's URL configuration
 
 This ensures consistency between what's in your sitemap and what's allowed in robots.txt.
@@ -324,6 +324,11 @@ new \FoF\Sitemap\Extend\ForceCached();
 ```
 
 ## Configuration Options
+
+### What's listed
+
+- **Leave user profiles out** and **Leave tag pages out** remove those pages from the sitemap and disallow them in robots.txt.
+- **Minimum comments for a profile to be listed** and **Minimum discussions for a tag to be listed** leave out profiles and tags with fewer, so search engines don't report near-empty pages as soft 404s. A profile or tag with exactly the minimum is listed. Both default to 5.
 
 ### Sitemap Elements
 

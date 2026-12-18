@@ -176,6 +176,28 @@ class SitemapTest extends TestCase
     }
 
     #[Test]
+    public function a_profile_with_exactly_the_minimum_number_of_comments_is_listed()
+    {
+        $this->setting('fof-sitemap.model.user.comments.minimum_item_threshold', 6);
+
+        $users = $this->listedUsernames();
+
+        $this->assertContains('user_6_posts', $users);
+        $this->assertNotContains('user_3_posts', $users);
+    }
+
+    #[Test]
+    public function an_emptied_minimum_falls_back_to_the_default()
+    {
+        $this->setting('fof-sitemap.model.user.comments.minimum_item_threshold', '');
+
+        $users = $this->listedUsernames();
+
+        $this->assertContains('user_6_posts', $users);
+        $this->assertNotContains('user_3_posts', $users);
+    }
+
+    #[Test]
     public function sitemap_respects_user_minimum_post_threshold_setting()
     {
         // Set a high threshold that our test users won't meet
@@ -443,5 +465,25 @@ class SitemapTest extends TestCase
 
         $this->assertFalse($foundUserUrl, 'Should not include any user URLs when users are excluded');
         $this->assertTrue($foundDiscussionUrl, 'Should still include discussion URLs when only users are excluded');
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function listedUsernames(): array
+    {
+        $usernames = [];
+
+        foreach ($this->getSitemapUrls($this->send($this->request('GET', '/sitemap.xml'))->getBody()->getContents()) as $sitemapUrl) {
+            $response = $this->send($this->request('GET', parse_url($sitemapUrl, PHP_URL_PATH)));
+
+            foreach ($this->getUrlsFromSitemap($response->getBody()->getContents()) as $url) {
+                if (preg_match('/\/u\/(\w+)/', $url, $matches)) {
+                    $usernames[] = $matches[1];
+                }
+            }
+        }
+
+        return $usernames;
     }
 }
