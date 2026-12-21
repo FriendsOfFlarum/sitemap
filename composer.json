@@ -38,7 +38,7 @@
         }
     ],
     "require": {
-        "flarum/core": "^2.0.0",
+        "flarum/core": "^2.1.0",
         "guzzlehttp/guzzle": "*"
     },
     "extra": {
@@ -80,8 +80,8 @@
     "require-dev": {
         "flarum/tags": "^2.0.0",
         "fof/pages": "^2.0.0",
-        "flarum/phpstan": "^2.0.0",
-        "flarum/testing": "^2.0.0"
+        "flarum/phpstan": "^2.1.0",
+        "flarum/testing": "^2.1.0"
     },
     "scripts": {
         "analyse:phpstan": "phpstan analyse",

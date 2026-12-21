@@ -42,8 +42,9 @@ class SettingsDefaultsTest extends TestCase
 
     public static function adminPageSettings(): array
     {
-        $page = file_get_contents(__DIR__.'/../../../js/src/admin/components/SitemapSettingsPage.tsx');
-        preg_match_all("/setting: '([^']+)'/", $page, $matches);
+        $admin = __DIR__.'/../../../js/src/admin';
+        $source = file_get_contents("$admin/extend.tsx").file_get_contents("$admin/customSettings.tsx");
+        preg_match_all("/setting: '([^']+)'/", $source, $matches);
 
         if (count($matches[1]) === 0) {
             throw new \RuntimeException('No settings found on the admin page.');

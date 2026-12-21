@@ -1,5 +1,13 @@
 fof-sitemap:
     admin:
+        tabs:
+            advanced: Advanced
+        sections:
+            profiles: User profiles
+            tags: Tags
+            build: Building the sitemap
+            hints: Optional hints
+            performance: Performance
         settings:
             listed:
                 heading: What's listed
@@ -21,7 +29,6 @@ fof-sitemap:
                 button_help: Rebuilds every sitemap file. The job is queued if a queue is set up, otherwise it runs straight away.
             build_success: Sitemap rebuild has been queued successfully. Check your logs to monitor progress.
             build_error: Failed to queue sitemap rebuild. Please check your logs and queue configuration.
-            advanced_options_label: Advanced options
             risky_performance_improvements: Enable risky performance improvements
             risky_performance_improvements_help: These improvements make the CRON job run faster on million-rows datasets but might break compatibility with some extensions.
             include_priority: Include priority values in sitemap

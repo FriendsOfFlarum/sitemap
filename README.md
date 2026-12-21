@@ -325,6 +325,14 @@ new \FoF\Sitemap\Extend\ForceCached();
 
 ## Configuration Options
 
+The settings page has three tabs: **What's listed**, **How it's built** and **Advanced**. Fields that don't apply are hidden: a minimum while its pages are left out, and the rebuild frequency in runtime mode. Admin search finds every setting.
+
+Requires Flarum 2.1 or later.
+
+### Changing the settings page from another extension
+
+The settings are registered with Flarum's admin registry, so another extension can replace, move or remove them by key with `new Extend.Admin('fof-sitemap')` (`replaceSetting`, `setSettingPriority`, `removeSetting`), or add its own to these sections: `profiles` and `tags` (What's listed), `build` (How it's built), `hints` and `performance` (Advanced). Besides each setting's own key, the rebuild button is `fof-sitemap.rebuild`. List `fof/sitemap` in your extension's `optional-dependencies` (or require it), so your extenders run after this extension's: changes to settings that aren't registered yet are ignored.
+
 ### What's listed
 
 - **Leave user profiles out** and **Leave tag pages out** remove those pages from the sitemap and disallow them in robots.txt.
