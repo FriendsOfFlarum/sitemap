@@ -63,6 +63,7 @@ return [
         ->default('fof-sitemap.excludeTags', false)
         ->default('fof-sitemap.model.user.comments.minimum_item_threshold', 5)
         ->default('fof-sitemap.model.tags.discussion.minimum_item_threshold', 5)
+        ->default('fof-sitemap.riskyPerformanceImprovements', false)
         ->default('fof-sitemap.include_priority', false)
         ->default('fof-sitemap.include_changefreq', false),
 
