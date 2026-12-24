@@ -138,6 +138,26 @@ class SitemapTagsTest extends TestCase
     }
 
     #[Test]
+    public function tag_urls_follow_the_selected_slug_driver()
+    {
+        $this->setting('slug_driver_'.Tag::class, 'id_with_slug');
+
+        $paths = [];
+
+        foreach ($this->getSitemapUrls($this->send($this->request('GET', '/sitemap.xml'))->getBody()->getContents()) as $sitemapUrl) {
+            $response = $this->send($this->request('GET', parse_url($sitemapUrl, PHP_URL_PATH)));
+
+            foreach ($this->getUrlsFromSitemap($response->getBody()->getContents()) as $url) {
+                $paths[] = parse_url($url, PHP_URL_PATH);
+            }
+        }
+
+        $this->assertContains('/t/1-general', $paths);
+        $this->assertNotContains('/t/general', $paths);
+        $this->assertEquals(200, $this->send($this->request('GET', '/t/1-general'))->getStatusCode());
+    }
+
+    #[Test]
     public function sitemap_excludes_empty_tags_based_on_threshold()
     {
         // Set minimum discussion threshold for tags
