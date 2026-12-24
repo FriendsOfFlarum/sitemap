@@ -24,6 +24,9 @@ use FoF\Sitemap\Tests\integration\PrefixedDiscussionUrlExpander;
 use FoF\Sitemap\Tests\integration\XmlSitemapTestTrait;
 use Illuminate\Database\Eloquent\Builder;
 use PHPUnit\Framework\Attributes\Test;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Output\BufferedOutput;
 
 class CachedModeTest extends ConsoleTestCase
 {
@@ -57,6 +60,36 @@ class CachedModeTest extends ConsoleTestCase
                 ['id' => 2, 'username' => 'testuser', 'email' => 'test@example.com', 'joined_at' => Carbon::createFromDate(2023, 1, 1)->toDateTimeString(), 'comment_count' => 10],
             ],
         ]);
+    }
+
+    #[Test]
+    public function build_command_fails_with_a_reason_when_another_build_holds_the_lock()
+    {
+        $this->setting('fof-sitemap.mode', 'multi-file');
+        $lock = $this->app()->getContainer()->make('cache.store')->getStore()->lock('fof-sitemap.build');
+        $this->assertTrue($lock->get());
+
+        try {
+            $output = new BufferedOutput();
+            $exitCode = $this->console()->run(new ArrayInput(['command' => 'fof:sitemap:build']), $output);
+        } finally {
+            $lock->release();
+        }
+
+        $this->assertSame(Command::FAILURE, $exitCode);
+        $this->assertStringContainsString('Build skipped', $output->fetch());
+    }
+
+    #[Test]
+    public function build_command_succeeds_when_the_lock_is_free()
+    {
+        $this->setting('fof-sitemap.mode', 'multi-file');
+
+        $output = new BufferedOutput();
+        $exitCode = $this->console()->run(new ArrayInput(['command' => 'fof:sitemap:build']), $output);
+
+        $this->assertSame(Command::SUCCESS, $exitCode);
+        $this->assertStringContainsString('Completed in', $output->fetch());
     }
 
     #[Test]

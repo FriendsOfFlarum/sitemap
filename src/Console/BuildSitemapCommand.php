@@ -20,8 +20,10 @@ class BuildSitemapCommand extends Command
     protected $signature = 'fof:sitemap:build';
     protected $description = 'Persists sitemap to cache or disk.';
 
-    public function handle(Generator $generator)
+    public function handle(Generator $generator): int
     {
         $generator->generate($this->getOutput()->getOutput());
+
+        return $generator->wasSkipped() ? self::FAILURE : self::SUCCESS;
     }
 }

@@ -36,6 +36,7 @@ class Generator
 
     protected ?\Closure $refreshBuildLease = null;
     protected float $leaseRefreshedAt = 0;
+    protected bool $skipped = false;
 
     public function __construct(
         protected DeployInterface $deploy,
@@ -48,6 +49,8 @@ class Generator
 
     public function generate(?OutputInterface $output = null): ?string
     {
+        $this->skipped = false;
+
         if (!$this->deploy instanceof \FoF\Sitemap\Deploy\Disk && !$this->deploy instanceof \FoF\Sitemap\Deploy\ProxyDisk) {
             return $this->generateUnlocked($output);
         }
@@ -66,7 +69,12 @@ class Generator
         }
 
         if (!$lock->get()) {
+            $this->skipped = true;
             resolve(\Psr\Log\LoggerInterface::class)->info('[FoF Sitemap] Skipping build: another build is running');
+            $output?->writeln(sprintf(
+                'Build skipped: another build is running. If a build was killed, its lock expires after at most %d minutes.',
+                static::BUILD_LEASE_SECONDS / 60
+            ));
 
             return null;
         }
@@ -80,6 +88,14 @@ class Generator
             $this->refreshBuildLease = null;
             $lock->release();
         }
+    }
+
+    /**
+     * Whether the last generate() call built nothing because another build holds the lock.
+     */
+    public function wasSkipped(): bool
+    {
+        return $this->skipped;
     }
 
     protected function generateUnlocked(?OutputInterface $output = null): ?string

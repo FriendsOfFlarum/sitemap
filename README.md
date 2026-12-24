@@ -446,8 +446,9 @@ that has none, builds still run but aren't protected from overlapping, and a
 warning is logged. The ten-minute lease is renewed during generation and
 before writes, publication and cleanup; a killed process therefore cannot block
 future builds permanently. Losing the lease aborts publication and pruning.
-Do not clear the shared cache during a build. A competing build skips without
-an error; settings changed during a build take effect on the next scheduled build.
+Do not clear the shared cache during a build. A competing build is skipped:
+`fof:sitemap:build` says so and exits with code 1, and every skipped build is
+logged. Settings changed during a build take effect on the next scheduled build.
 Publication failure preserves the old index and surplus sets, but existing set
 files can already have been overwritten; this is not an atomic content snapshot.
 Cleanup failures are reported as build failures, since stale URLs remain served.
