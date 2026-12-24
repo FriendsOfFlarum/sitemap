@@ -110,6 +110,29 @@ class KeysetIterationTest extends TestCase
         $this->assertStringNotContainsString('offset', strtolower($queries[1]['query']));
     }
 
+    public static function performanceSettings(): array
+    {
+        return [[false], [true]];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('performanceSettings')]
+    #[Test]
+    public function rows_are_loaded_in_small_chunks(bool $riskyPerformanceImprovements): void
+    {
+        $this->setting('fof-sitemap.riskyPerformanceImprovements', $riskyPerformanceImprovements);
+        $container = $this->app()->getContainer();
+        $db = $container->make('db')->connection();
+        $db->enableQueryLog();
+        $deploy = $container->make(Memory::class);
+        $resources = [\FoF\Sitemap\Resources\Discussion::class, \FoF\Sitemap\Resources\User::class];
+
+        (new Generator($deploy, $resources, $container->make(SettingsRepositoryInterface::class)))->generate();
+
+        preg_match_all('~order by \S+ asc limit (\d+)~', implode("\n", array_column($db->getQueryLog(), 'query')), $matches);
+        $this->assertCount(2, $matches[1]);
+        $this->assertLessThanOrEqual(5000, max($matches[1]));
+    }
+
     public static function customQueries(): array
     {
         return [['or'], ['projection'], ['union'], ['order'], ['limit'], ['collection'], ['scope-order'], ['scope-or'], ['scope-projection'], ['join'], ['alias']];

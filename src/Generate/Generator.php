@@ -170,12 +170,6 @@ class Generator
             // Track if we found any results (for Builder queries where we can't check upfront)
             $foundResults = false;
 
-            // The bigger the query chunk size, the better for performance
-            // We don't want to make it too high either because extensions impact the amount of data MySQL will have to return from that query
-            // The value is arbitrary, as soon as we are above 50k chunks there seem to be diminishing returns
-            // With risky improvements enabled, we can bump the value up because the number of columns returned is fixed
-            $chunkSize = $this->chunkSize();
-
             $this->each($query, function (mixed $item) use (&$output, &$set, $resource, &$remotes, &$i, &$foundResults, $urlExpanders) {
                 $this->renewBuildLease();
                 $foundResults = true;
@@ -190,7 +184,7 @@ class Generator
                 foreach ($this->expandUrl($url, $resource, $item, $urlExpanders) as $expandedUrl) {
                     $this->addToSet($expandedUrl, $set, $remotes, $i, $output);
                 }
-            }, $chunkSize);
+            }, $this->chunkSize());
 
             // Log if no results were found during iteration
             if (!$foundResults) {
@@ -333,9 +327,13 @@ class Generator
         $scoped->eachById($callback, $chunkSize, $model->getQualifiedKeyName(), $model->getKeyName());
     }
 
+    /**
+     * A whole chunk of models is held in memory, next to the URL set being filled. Larger chunks are not
+     * noticeably faster, and smaller ones cost more on the offset queries that each() falls back to.
+     */
     protected function chunkSize(): int
     {
-        return $this->settings->get('fof-sitemap.riskyPerformanceImprovements') ? 150000 : 75000;
+        return 5000;
     }
 
     protected function renewBuildLease(bool $force = false): void
