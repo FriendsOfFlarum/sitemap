@@ -29,7 +29,7 @@ class Tag extends Resource
     public function url($model): string
     {
         return $this->generateRouteUrl('tag', [
-            'slug' => $model->slug,
+            'slug' => $this->generateModelSlug(Model::class, $model),
         ]);
     }
 
